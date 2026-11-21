@@ -177,6 +177,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"student_documents": {
+                  Row: {
+                    "copy": string | null,"created_at": string,"for_grade": number | null,"id": string,"imported": boolean,"notes": string | null,"received_on": string | null,"status": string,"storage_path": string | null,"student_id": string,"type": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "copy"?: string | null,"created_at"?: string,"for_grade"?: number | null,"id"?: string,"imported"?: boolean,"notes"?: string | null,"received_on"?: string | null,"status"?: string,"storage_path"?: string | null,"student_id": string,"type": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "copy"?: string | null,"created_at"?: string,"for_grade"?: number | null,"id"?: string,"imported"?: boolean,"notes"?: string | null,"received_on"?: string | null,"status"?: string,"storage_path"?: string | null,"student_id"?: string,"type"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_documents_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"students": {
                   Row: {
                     "address": string | null,"contact_number": string | null,"created_at": string,"date_of_birth": string,"father_name": string | null,"father_occupation": string | null,"first_name": string,"grade": number | null,"id": string,"is_new": boolean,"last_name": string,"lrn": string | null,"middle_name": string | null,"mother_name": string | null,"mother_occupation": string | null,"previous_school": string | null,"registration_number": string | null,"remarks": string | null,"section": string | null,"sex": string | null,"submitted_documents": (string)[],"updated_at": string

@@ -16,11 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { documentLabel } from "@/features/documents/schema";
 import { studentTypes } from "@/features/enrollments/schema";
 import { StatusBadge } from "@/features/enrollments/status-badge";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { studentsQueryOptions, useDeleteStudent } from "@/features/students/queries";
-import { ageFrom, documentsToSubmit, sexes, studentDocuments } from "@/features/students/schema";
+import { ageFrom, sexes } from "@/features/students/schema";
 import { gradeLabel } from "@/lib/grade-levels";
 
 const columns = [
@@ -42,16 +43,10 @@ const columns = [
   "Mother's name",
   "Mother's occupation",
   "New/Old",
-  "Submitted documents",
-  "Need to submit",
+  "Documents to submit",
   "Previous school",
   "Remarks",
 ];
-
-function documentLabels(docs: readonly string[]) {
-  const labels = docs.map((doc) => studentDocuments[doc as keyof typeof studentDocuments] ?? doc);
-  return labels.length > 0 ? labels.join(", ") : "—";
-}
 
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
@@ -175,10 +170,10 @@ function StudentsPage() {
                       : "—"}
                   </TableCell>
                   <TableCell className="min-w-48 whitespace-normal">
-                    {documentLabels(s.submitted_documents)}
-                  </TableCell>
-                  <TableCell className="min-w-48 whitespace-normal">
-                    {documentLabels(documentsToSubmit(s.submitted_documents))}
+                    {s.student_documents
+                      .filter((d) => d.status === "missing")
+                      .map(documentLabel)
+                      .join(", ") || "—"}
                   </TableCell>
                   <TableCell>{s.previous_school ?? "—"}</TableCell>
                   <TableCell className="min-w-48 whitespace-normal">{s.remarks ?? "—"}</TableCell>

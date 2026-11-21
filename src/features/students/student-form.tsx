@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, type DefaultValues, useForm } from "react-hook-form";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -12,14 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  ageFrom,
-  documentsToSubmit,
-  type StudentFormValues,
-  sexes,
-  studentDocuments,
-  studentFormSchema,
-} from "./schema";
+import { ageFrom, type StudentFormValues, sexes, studentFormSchema } from "./schema";
 
 const emptyValues: DefaultValues<StudentFormValues> = {
   lrn: "",
@@ -34,7 +27,6 @@ const emptyValues: DefaultValues<StudentFormValues> = {
   mother_name: "",
   mother_occupation: "",
   previous_school: "",
-  submitted_documents: [],
   remarks: "",
 };
 
@@ -57,7 +49,6 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
   });
 
   const dateOfBirth = watch("date_of_birth");
-  const missingDocuments = documentsToSubmit(watch("submitted_documents") ?? []);
   const age = /^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth ?? "")
     ? ageFrom(dateOfBirth, new Date())
     : undefined;
@@ -152,30 +143,6 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
               <Input {...register("mother_occupation")} />
             </FormField>
           </div>
-        </FieldSet>
-
-        <FieldSet>
-          <FieldLegend>Submitted documents upon enrollment</FieldLegend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {Object.entries(studentDocuments).map(([key, label]) => (
-              <Field key={key} orientation="horizontal">
-                <input
-                  id={`doc-${key}`}
-                  type="checkbox"
-                  value={key}
-                  className="size-4 accent-primary"
-                  {...register("submitted_documents")}
-                />
-                <FieldLabel htmlFor={`doc-${key}`}>{label}</FieldLabel>
-              </Field>
-            ))}
-          </div>
-          <p className="text-muted-foreground text-sm">
-            Need to submit:{" "}
-            {missingDocuments.length === 0
-              ? "none"
-              : missingDocuments.map((doc) => studentDocuments[doc]).join(", ")}
-          </p>
         </FieldSet>
 
         <FormField id="remarks" label="Remarks (optional)" error={errors.remarks}>

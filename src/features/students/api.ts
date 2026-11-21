@@ -1,12 +1,6 @@
 import { sanitizeSearch, supabase, unwrap, unwrapMaybe } from "@/lib/supabase";
 import type { Tables, TablesInsert } from "@/types/database.types";
-import {
-  type Sex,
-  type StudentDocument,
-  type StudentFormValues,
-  sexes,
-  studentDocuments,
-} from "./schema";
+import { type Sex, type StudentFormValues, sexes } from "./schema";
 
 export type Student = Tables<"students">;
 
@@ -46,9 +40,6 @@ export function toFormValues(s: Student): Omit<StudentFormValues, "sex"> & { sex
     mother_name: s.mother_name ?? "",
     mother_occupation: s.mother_occupation ?? "",
     previous_school: s.previous_school ?? "",
-    submitted_documents: s.submitted_documents.filter(
-      (doc): doc is StudentDocument => doc in studentDocuments,
-    ),
     remarks: s.remarks ?? "",
   };
 }
@@ -58,7 +49,7 @@ export async function listStudents(schoolYearId: string, search = "") {
   let query = supabase
     .from("students")
     .select(
-      "*, enrollments(id, grade, status, student_type, registration_number, section:sections!section_id(name))",
+      "*, enrollments(id, grade, status, student_type, registration_number, section:sections!section_id(name)), student_documents(type, for_grade, copy, status)",
     )
     .eq("enrollments.school_year_id", schoolYearId)
     .order("last_name")

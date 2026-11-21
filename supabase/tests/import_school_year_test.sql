@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'staff@test.local'),
@@ -22,6 +22,10 @@ create temp table payload as select $json${
      "lrn": "900000000001", "date_of_birth": "2019-01-02", "contact_number": "0912",
      "address": "Here", "father_name": null, "father_occupation": null, "mother_name": null,
      "mother_occupation": null, "previous_school": null,
+     "documents": [
+       {"type": "psa_birth_certificate", "status": "submitted", "copy": "photocopy", "for_grade": null, "notes": null},
+       {"type": "sf10", "status": "missing", "copy": null, "for_grade": 6, "notes": null}
+     ],
      "enrollment": {"grade": 1, "section_key": "regular|1|TESTA", "sned_section_key": "sned||TESTSNED",
        "strand": null, "registration_number": "001-2030", "student_type": "new",
        "status": "enrolled", "cancelled_on": null, "remarks": "Reg.Sned"}},
@@ -85,6 +89,24 @@ select is(
   (select contact_number from public.students where lrn = '900000000001'),
   '0912', 'a blank cell does not erase stored data'
 );
+select results_eq(
+  $$ select d.type, d.status, d.imported from public.student_documents d
+     join public.students st on st.id = d.student_id where st.lrn = '900000000001' order by 1 $$,
+  $$ values ('psa_birth_certificate', 'submitted', true), ('sf10', 'missing', true) $$,
+  're-importing replaces imported documents instead of duplicating them'
+);
+
+-- A document the registrar edits by hand is kept, and the workbook does not add it again.
+update public.student_documents set imported = false, status = 'submitted'
+where type = 'sf10' and student_id = (select id from public.students where lrn = '900000000001');
+select public.import_school_year('77777777-7777-4777-8777-777777777777', (select body from payload));
+select results_eq(
+  $$ select d.type, d.status, d.imported from public.student_documents d
+     join public.students st on st.id = d.student_id where st.lrn = '900000000001' order by 1 $$,
+  $$ values ('psa_birth_certificate', 'submitted', true), ('sf10', 'submitted', false) $$,
+  'hand-edited documents survive a re-import'
+);
+
 select isnt_empty(
   $$ select 1 from public.audit_log where table_name = 'enrollments'
      and new_data ->> 'school_year_id' = '77777777-7777-4777-8777-777777777777' $$,

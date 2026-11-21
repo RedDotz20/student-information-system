@@ -268,6 +268,7 @@ export function toImportPayload(plan: ImportPlan) {
         mother_name: s.mother_name,
         mother_occupation: s.mother_occupation,
         previous_school: s.previous_school,
+        documents: s.documents,
         enrollment: {
           grade: s.grade,
           section_key: s.section_key,

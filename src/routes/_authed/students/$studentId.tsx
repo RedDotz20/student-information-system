@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/table";
 import { AuditTable } from "@/features/audit/audit-table";
 import { rowAuditQueryOptions } from "@/features/audit/queries";
+import { DocumentsCard } from "@/features/documents/documents-card";
+import { studentDocumentsQueryOptions } from "@/features/documents/queries";
 import { toFormValues as toEnrollmentFormValues } from "@/features/enrollments/api";
 import { EnrollmentForm, emptyEnrollment } from "@/features/enrollments/enrollment-form";
 import { useCreateEnrollment, useUpdateEnrollment } from "@/features/enrollments/queries";
@@ -40,6 +42,7 @@ export const Route = createFileRoute("/_authed/students/$studentId")({
     await Promise.all([
       context.queryClient.ensureQueryData(sectionsQueryOptions(year.id)),
       context.queryClient.ensureQueryData(rowAuditQueryOptions("students", params.studentId)),
+      context.queryClient.ensureQueryData(studentDocumentsQueryOptions(params.studentId)),
     ]);
   },
   component: StudentDetailPage,
@@ -128,6 +131,7 @@ function StudentDetailPage() {
               />
             </CardContent>
           </Card>
+          <DocumentsCard studentId={studentId} />
           {history.length > 0 && (
             <Card className="pb-0">
               <CardHeader>

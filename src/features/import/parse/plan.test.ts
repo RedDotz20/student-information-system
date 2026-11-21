@@ -23,6 +23,8 @@ const header = [
   "OCCUPATION",
   "NEW/OLD",
   "PREVIOUS SCHOOL",
+  "SUBMITTED DOCUMENT UPON ENROLMENT",
+  "NEED TO SUBMIT",
 ];
 
 const masterRow = (
@@ -32,7 +34,15 @@ const masterRow = (
   level: string,
   sex: string,
   lrn: string | null,
-  extra: { remarks?: string; reg?: string; dob?: string | Date; type?: string; note?: string } = {},
+  extra: {
+    remarks?: string;
+    reg?: string;
+    dob?: string | Date;
+    type?: string;
+    note?: string;
+    submitted?: string;
+    needed?: string;
+  } = {},
 ) => [
   n,
   last,
@@ -53,6 +63,8 @@ const masterRow = (
   "Teacher",
   extra.type ?? null,
   null,
+  extra.submitted ?? null,
+  extra.needed ?? null,
   extra.note ?? null,
 ];
 
@@ -61,7 +73,11 @@ const master: Sheet = {
   data: [
     ["SOME SCHOOL"],
     header,
-    masterRow(1, "ALPHA", "Ana", "G1", "F", "100000000001", { reg: "001-2026" }),
+    masterRow(1, "ALPHA", "Ana", "G1", "F", "100000000001", {
+      reg: "001-2026",
+      submitted: "PSA/SF9-XEROX",
+      needed: "SF10-G6/BAPTISMAL",
+    }),
     masterRow(2, "BRAVO", "Ben", "G1", "M", "100000000002", {
       remarks: "Reg.Sned",
       reg: "001-2026",
@@ -158,6 +174,24 @@ describe("buildImportPlan", () => {
   it("keeps the first registration number and blanks the duplicate", () => {
     expect(byName("ALPHA")?.registration_number).toBe("001-2026");
     expect(byName("BRAVO")?.registration_number).toBeNull();
+  });
+
+  it("reads submitted and missing documents", () => {
+    const alpha = byName("ALPHA");
+    expect(alpha?.documents).toEqual([
+      {
+        type: "psa_birth_certificate",
+        status: "submitted",
+        copy: null,
+        for_grade: null,
+        notes: null,
+      },
+      { type: "sf9", status: "submitted", copy: "photocopy", for_grade: null, notes: null },
+      { type: "sf10", status: "missing", copy: null, for_grade: 6, notes: null },
+    ]);
+    expect(alpha?.issues.map((i) => i.message)).toContain(
+      'Document "BAPTISMAL" not recognised; not imported',
+    );
   });
 
   it("reads the cancellation note", () => {

@@ -1,26 +1,8 @@
 import { z } from "zod";
 
-/** Keep in sync with the submitted_documents CHECK in the students migration. */
-export const studentDocuments = {
-  psa_birth_certificate: "PSA Birth Certificate",
-  form_138: "Form 138 (Report Card)",
-  form_137: "Form 137 (SF10)",
-  good_moral: "Good Moral Certificate",
-  id_photo: "2x2 ID Photo",
-} as const;
-
-export type StudentDocument = keyof typeof studentDocuments;
-
-const documentKeys = Object.keys(studentDocuments) as [StudentDocument, ...StudentDocument[]];
-
 export const sexes = { male: "Male", female: "Female" } as const;
 
 export type Sex = keyof typeof sexes;
-
-/** Documents still missing; every listed document is required. */
-export function documentsToSubmit(submitted: readonly string[]) {
-  return documentKeys.filter((doc) => !submitted.includes(doc));
-}
 
 /** Whole years between a YYYY-MM-DD birth date and `today` (local calendar date). */
 export function ageFrom(dateOfBirth: string, today: Date) {
@@ -58,7 +40,6 @@ export const studentFormSchema = z.object({
   mother_name: optionalText,
   mother_occupation: optionalText,
   previous_school: optionalText,
-  submitted_documents: z.array(z.enum(documentKeys)),
   remarks: z.string().trim().max(1000, "Keep it under 1000 characters"),
 });
 

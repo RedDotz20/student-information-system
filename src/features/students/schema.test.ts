@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageFrom, documentsToSubmit, type StudentFormValues, studentFormSchema } from "./schema";
+import { ageFrom, type StudentFormValues, studentFormSchema } from "./schema";
 
 describe("ageFrom", () => {
   const dob = "2012-03-14";
@@ -14,28 +14,6 @@ describe("ageFrom", () => {
 
   it("handles a later month", () => {
     expect(ageFrom(dob, new Date(2026, 10, 1))).toBe(14);
-  });
-});
-
-describe("documentsToSubmit", () => {
-  it("lists every document not yet submitted", () => {
-    expect(documentsToSubmit(["form_138", "id_photo"])).toEqual([
-      "psa_birth_certificate",
-      "form_137",
-      "good_moral",
-    ]);
-  });
-
-  it("is empty when everything is submitted", () => {
-    expect(
-      documentsToSubmit([
-        "psa_birth_certificate",
-        "form_138",
-        "form_137",
-        "good_moral",
-        "id_photo",
-      ]),
-    ).toEqual([]);
   });
 });
 
@@ -54,7 +32,6 @@ describe("studentFormSchema", () => {
     mother_name: "",
     mother_occupation: "",
     previous_school: "",
-    submitted_documents: [],
     remarks: "",
   };
 
@@ -66,7 +43,6 @@ describe("studentFormSchema", () => {
     ["LRN with 11 digits", { lrn: "12345678901" }],
     ["missing sex", { sex: "" }],
     ["missing date of birth", { date_of_birth: "" }],
-    ["unknown document", { submitted_documents: ["passport"] }],
     ["letters in contact number", { contact_number: "call me" }],
   ])("rejects %s", (_, override) => {
     expect(studentFormSchema.safeParse({ ...valid, ...override }).success).toBe(false);

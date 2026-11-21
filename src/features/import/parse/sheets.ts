@@ -1,3 +1,4 @@
+import { type ParsedDocument, parseDocuments } from "./documents";
 import {
   type Cell,
   hasEncodingDamage,
@@ -46,6 +47,7 @@ export type MasterRow = {
   sned: boolean;
   strand: "stem" | "abm" | "humss" | "gas" | "tvl" | null;
   cancelled_on: string | null;
+  documents: ParsedDocument[];
   issues: Issue[];
 };
 
@@ -64,7 +66,9 @@ type Columns = Record<
   | "father"
   | "mother"
   | "type"
-  | "previous",
+  | "previous"
+  | "submitted"
+  | "needed",
   number
 >;
 
@@ -87,6 +91,8 @@ function findColumns(header: Row): Columns | null {
     mother: find((l) => l.startsWith("mother")),
     type: find((l) => l.replace(/\s/g, "") === "new/old"),
     previous: find((l) => l.startsWith("previous")),
+    submitted: find((l) => l.startsWith("submitted")),
+    needed: find((l) => l.startsWith("need")),
   };
   const required = ["last", "first", "level", "lrn"] as const;
   return required.every((k) => columns[k] >= 0) ? columns : null;
@@ -165,6 +171,11 @@ export function parseMasterList(sheet: Sheet, maxBirthYear: number): MasterRow[]
     }
     const remarks = text(at(row, columns.remarks));
     const cancelled_on = parseCancellation(row.slice(lastHeader + 1), issues);
+    const submitted = parseDocuments(at(row, columns.submitted), "submitted");
+    const needed = parseDocuments(at(row, columns.needed), "missing");
+    for (const part of [...submitted.unknown, ...needed.unknown]) {
+      issues.push({ level: "warning", message: `Document "${part}" not recognised; not imported` });
+    }
 
     return [
       {
@@ -189,6 +200,7 @@ export function parseMasterList(sheet: Sheet, maxBirthYear: number): MasterRow[]
         sned: mentionsSned(remarks),
         strand: grade !== null && grade >= 11 ? parseStrand(remarks) : null,
         cancelled_on,
+        documents: [...submitted.documents, ...needed.documents],
         issues,
       },
     ];
