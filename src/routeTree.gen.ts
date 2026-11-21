@@ -20,6 +20,8 @@ import { Route as AuthedImportRouteImport } from './routes/_authed/import'
 import { Route as AuthedSchoolYearsRouteImport } from './routes/_authed/school-years'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedEnrollmentsIndexRouteImport } from './routes/_authed/enrollments/index'
+import { Route as AuthedPersonnelIndexRouteImport } from './routes/_authed/personnel/index'
+import { Route as AuthedPersonnelStaffIdRouteImport } from './routes/_authed/personnel/$staffId'
 import { Route as AuthedReportsIndexRouteImport } from './routes/_authed/reports/index'
 import { Route as AuthedReportsReportRouteImport } from './routes/_authed/reports/$report'
 import { Route as AuthedSectionsIndexRouteImport } from './routes/_authed/sections/index'
@@ -27,6 +29,7 @@ import { Route as AuthedSectionsSectionIdRouteImport } from './routes/_authed/se
 import { Route as AuthedStudentsIndexRouteImport } from './routes/_authed/students/index'
 import { Route as AuthedStudentsStudentIdRouteImport } from './routes/_authed/students/$studentId'
 import { Route as AuthedStudentsNewRouteImport } from './routes/_authed/students/new'
+import { Route as AuthedReportsPersonnelReportRouteImport } from './routes/_authed/reports/personnel.$report'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -82,6 +85,16 @@ const AuthedEnrollmentsIndexRoute = AuthedEnrollmentsIndexRouteImport.update({
   path: '/enrollments/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedPersonnelIndexRoute = AuthedPersonnelIndexRouteImport.update({
+  id: '/personnel/',
+  path: '/personnel/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPersonnelStaffIdRoute = AuthedPersonnelStaffIdRouteImport.update({
+  id: '/personnel/$staffId',
+  path: '/personnel/$staffId',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedReportsIndexRoute = AuthedReportsIndexRouteImport.update({
   id: '/reports/',
   path: '/reports/',
@@ -117,6 +130,12 @@ const AuthedStudentsNewRoute = AuthedStudentsNewRouteImport.update({
   path: '/students/new',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedReportsPersonnelReportRoute =
+  AuthedReportsPersonnelReportRouteImport.update({
+    id: '/reports/personnel/$report',
+    path: '/reports/personnel/$report',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -128,14 +147,17 @@ export interface FileRoutesByFullPath {
   '/import': typeof AuthedImportRoute
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
+  '/personnel/$staffId': typeof AuthedPersonnelStaffIdRoute
   '/reports/$report': typeof AuthedReportsReportRoute
   '/sections/$sectionId': typeof AuthedSectionsSectionIdRoute
   '/students/$studentId': typeof AuthedStudentsStudentIdRoute
   '/students/new': typeof AuthedStudentsNewRoute
   '/enrollments/': typeof AuthedEnrollmentsIndexRoute
+  '/personnel/': typeof AuthedPersonnelIndexRoute
   '/reports/': typeof AuthedReportsIndexRoute
   '/sections/': typeof AuthedSectionsIndexRoute
   '/students/': typeof AuthedStudentsIndexRoute
+  '/reports/personnel/$report': typeof AuthedReportsPersonnelReportRoute
 }
 export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
@@ -147,14 +169,17 @@ export interface FileRoutesByTo {
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
   '/': typeof AuthedIndexRoute
+  '/personnel/$staffId': typeof AuthedPersonnelStaffIdRoute
   '/reports/$report': typeof AuthedReportsReportRoute
   '/sections/$sectionId': typeof AuthedSectionsSectionIdRoute
   '/students/$studentId': typeof AuthedStudentsStudentIdRoute
   '/students/new': typeof AuthedStudentsNewRoute
   '/enrollments': typeof AuthedEnrollmentsIndexRoute
+  '/personnel': typeof AuthedPersonnelIndexRoute
   '/reports': typeof AuthedReportsIndexRoute
   '/sections': typeof AuthedSectionsIndexRoute
   '/students': typeof AuthedStudentsIndexRoute
+  '/reports/personnel/$report': typeof AuthedReportsPersonnelReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -168,14 +193,17 @@ export interface FileRoutesById {
   '/_authed/school-years': typeof AuthedSchoolYearsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/personnel/$staffId': typeof AuthedPersonnelStaffIdRoute
   '/_authed/reports/$report': typeof AuthedReportsReportRoute
   '/_authed/sections/$sectionId': typeof AuthedSectionsSectionIdRoute
   '/_authed/students/$studentId': typeof AuthedStudentsStudentIdRoute
   '/_authed/students/new': typeof AuthedStudentsNewRoute
   '/_authed/enrollments/': typeof AuthedEnrollmentsIndexRoute
+  '/_authed/personnel/': typeof AuthedPersonnelIndexRoute
   '/_authed/reports/': typeof AuthedReportsIndexRoute
   '/_authed/sections/': typeof AuthedSectionsIndexRoute
   '/_authed/students/': typeof AuthedStudentsIndexRoute
+  '/_authed/reports/personnel/$report': typeof AuthedReportsPersonnelReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,14 +217,17 @@ export interface FileRouteTypes {
     | '/import'
     | '/school-years'
     | '/settings'
+    | '/personnel/$staffId'
     | '/reports/$report'
     | '/sections/$sectionId'
     | '/students/$studentId'
     | '/students/new'
     | '/enrollments/'
+    | '/personnel/'
     | '/reports/'
     | '/sections/'
     | '/students/'
+    | '/reports/personnel/$report'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot-password'
@@ -208,14 +239,17 @@ export interface FileRouteTypes {
     | '/school-years'
     | '/settings'
     | '/'
+    | '/personnel/$staffId'
     | '/reports/$report'
     | '/sections/$sectionId'
     | '/students/$studentId'
     | '/students/new'
     | '/enrollments'
+    | '/personnel'
     | '/reports'
     | '/sections'
     | '/students'
+    | '/reports/personnel/$report'
   id:
     | '__root__'
     | '/_authed'
@@ -228,14 +262,17 @@ export interface FileRouteTypes {
     | '/_authed/school-years'
     | '/_authed/settings'
     | '/_authed/'
+    | '/_authed/personnel/$staffId'
     | '/_authed/reports/$report'
     | '/_authed/sections/$sectionId'
     | '/_authed/students/$studentId'
     | '/_authed/students/new'
     | '/_authed/enrollments/'
+    | '/_authed/personnel/'
     | '/_authed/reports/'
     | '/_authed/sections/'
     | '/_authed/students/'
+    | '/_authed/reports/personnel/$report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -325,6 +362,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedEnrollmentsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/personnel/': {
+      id: '/_authed/personnel/'
+      path: '/personnel'
+      fullPath: '/personnel/'
+      preLoaderRoute: typeof AuthedPersonnelIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/personnel/$staffId': {
+      id: '/_authed/personnel/$staffId'
+      path: '/personnel/$staffId'
+      fullPath: '/personnel/$staffId'
+      preLoaderRoute: typeof AuthedPersonnelStaffIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/reports/': {
       id: '/_authed/reports/'
       path: '/reports'
@@ -374,6 +425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedStudentsNewRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/reports/personnel/$report': {
+      id: '/_authed/reports/personnel/$report'
+      path: '/reports/personnel/$report'
+      fullPath: '/reports/personnel/$report'
+      preLoaderRoute: typeof AuthedReportsPersonnelReportRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -383,14 +441,17 @@ interface AuthedRouteChildren {
   AuthedSchoolYearsRoute: typeof AuthedSchoolYearsRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedPersonnelStaffIdRoute: typeof AuthedPersonnelStaffIdRoute
   AuthedReportsReportRoute: typeof AuthedReportsReportRoute
   AuthedSectionsSectionIdRoute: typeof AuthedSectionsSectionIdRoute
   AuthedStudentsStudentIdRoute: typeof AuthedStudentsStudentIdRoute
   AuthedStudentsNewRoute: typeof AuthedStudentsNewRoute
   AuthedEnrollmentsIndexRoute: typeof AuthedEnrollmentsIndexRoute
+  AuthedPersonnelIndexRoute: typeof AuthedPersonnelIndexRoute
   AuthedReportsIndexRoute: typeof AuthedReportsIndexRoute
   AuthedSectionsIndexRoute: typeof AuthedSectionsIndexRoute
   AuthedStudentsIndexRoute: typeof AuthedStudentsIndexRoute
+  AuthedReportsPersonnelReportRoute: typeof AuthedReportsPersonnelReportRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -399,14 +460,17 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSchoolYearsRoute: AuthedSchoolYearsRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedPersonnelStaffIdRoute: AuthedPersonnelStaffIdRoute,
   AuthedReportsReportRoute: AuthedReportsReportRoute,
   AuthedSectionsSectionIdRoute: AuthedSectionsSectionIdRoute,
   AuthedStudentsStudentIdRoute: AuthedStudentsStudentIdRoute,
   AuthedStudentsNewRoute: AuthedStudentsNewRoute,
   AuthedEnrollmentsIndexRoute: AuthedEnrollmentsIndexRoute,
+  AuthedPersonnelIndexRoute: AuthedPersonnelIndexRoute,
   AuthedReportsIndexRoute: AuthedReportsIndexRoute,
   AuthedSectionsIndexRoute: AuthedSectionsIndexRoute,
   AuthedStudentsIndexRoute: AuthedStudentsIndexRoute,
+  AuthedReportsPersonnelReportRoute: AuthedReportsPersonnelReportRoute,
 }
 
 const AuthedRouteWithChildren =

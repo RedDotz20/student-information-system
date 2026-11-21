@@ -170,6 +170,7 @@ describe("buildImportPlan", () => {
       summary: summary.sheet,
       confirmation: confirmation.sheet,
       escGrantees: escGrantees.sheet,
+      personnel: [],
     });
   });
 
@@ -283,5 +284,27 @@ describe("toImportPayload", () => {
     const echo = payload.students[3];
     expect(echo.enrollment).toMatchObject({ status: "cancelled", cancelled_on: "2026-06-15" });
     expect(payload.students[0].father_name).toBeNull();
+  });
+});
+
+describe("personnel sheets", () => {
+  const sheet = (name: string, designation: string): Sheet => ({
+    sheet: name,
+    data: [
+      ["TEACHERS"],
+      ["NO", "SURNAME", "FIRST NAME", "MIDDLE NAME", "DESIGNATION"],
+      [1, "REYES", "Ana", "M", designation],
+    ],
+  });
+
+  it("merges the same person from every personnel sheet into the payload", () => {
+    const withStaff = buildImportPlan(
+      [master, sheet("MEMO SIGNATURE", "Adviser"), sheet("EMAIL LIST OF TEACHERS", "Teacher")],
+      new Date(2026, 10, 21),
+    );
+    expect(withStaff.sheetsFound.personnel).toEqual(["EMAIL LIST OF TEACHERS", "MEMO SIGNATURE"]);
+    expect(toImportPayload(withStaff).staff).toEqual([
+      expect.objectContaining({ last_name: "REYES", designation: "Teacher" }),
+    ]);
   });
 });

@@ -21,6 +21,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { personnelQueryOptions } from "@/features/personnel/queries";
+import { adviserOptions } from "@/features/personnel/schema";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { countBySex } from "@/features/sections/class-list";
 import { sectionsQueryOptions, useCreateSection } from "@/features/sections/queries";
@@ -30,7 +32,10 @@ import { gradeLabel } from "@/lib/grade-levels";
 export const Route = createFileRoute("/_authed/sections/")({
   loader: async ({ context }) => {
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
-    await context.queryClient.ensureQueryData(sectionsQueryOptions(year.id));
+    await Promise.all([
+      context.queryClient.ensureQueryData(sectionsQueryOptions(year.id)),
+      context.queryClient.ensureQueryData(personnelQueryOptions()),
+    ]);
   },
   component: SectionsPage,
 });
@@ -38,6 +43,7 @@ export const Route = createFileRoute("/_authed/sections/")({
 function SectionsPage() {
   const { data: year } = useSuspenseQuery(currentSchoolYearQueryOptions());
   const { data: sections } = useSuspenseQuery(sectionsQueryOptions(year.id));
+  const { data: personnel } = useSuspenseQuery(personnelQueryOptions());
   const createSection = useCreateSection(year.id);
   const [open, setOpen] = useState(false);
 
@@ -61,6 +67,7 @@ function SectionsPage() {
               </DialogHeader>
               <SectionForm
                 defaultValues={emptySection}
+                advisers={adviserOptions(personnel)}
                 submitLabel="Create section"
                 onSubmit={(values) =>
                   createSection

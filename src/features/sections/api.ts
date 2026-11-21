@@ -11,6 +11,7 @@ function toRow(values: SectionFormValues) {
     // A SNED section can mix grades; a regular section has exactly one.
     grade: values.grade,
     room: values.room || null,
+    adviser_id: values.adviser_id || null,
     adviser_name: values.adviser_name || null,
     schedule: values.schedule || null,
   };

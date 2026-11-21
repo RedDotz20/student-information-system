@@ -145,17 +145,23 @@ isOneToOne: false
                   ]
                 },"sections": {
                   Row: {
-                    "adviser_name": string | null,"created_at": string,"grade": number | null,"id": string,"name": string,"program": string,"room": string | null,"schedule": string | null,"school_year_id": string,"updated_at": string
+                    "adviser_id": string | null,"adviser_name": string | null,"created_at": string,"grade": number | null,"id": string,"name": string,"program": string,"room": string | null,"schedule": string | null,"school_year_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "adviser_name"?: string | null,"created_at"?: string,"grade"?: number | null,"id"?: string,"name": string,"program"?: string,"room"?: string | null,"schedule"?: string | null,"school_year_id": string,"updated_at"?: string
+                    "adviser_id"?: string | null,"adviser_name"?: string | null,"created_at"?: string,"grade"?: number | null,"id"?: string,"name": string,"program"?: string,"room"?: string | null,"schedule"?: string | null,"school_year_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "adviser_name"?: string | null,"created_at"?: string,"grade"?: number | null,"id"?: string,"name"?: string,"program"?: string,"room"?: string | null,"schedule"?: string | null,"school_year_id"?: string,"updated_at"?: string
+                    "adviser_id"?: string | null,"adviser_name"?: string | null,"created_at"?: string,"grade"?: number | null,"id"?: string,"name"?: string,"program"?: string,"room"?: string | null,"schedule"?: string | null,"school_year_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "sections_adviser_id_fkey"
+      columns: ["adviser_id"]
+isOneToOne: false
+      referencedRelation: "staff_members"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "sections_school_year_id_fkey"
       columns: ["school_year_id"]
 isOneToOne: false
@@ -173,6 +179,20 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"staff_members": {
+                  Row: {
+                    "address": string | null,"average_working_days": string | null,"category": string,"created_at": string,"date_hired": string | null,"date_of_birth": string | null,"degree": string | null,"designation": string | null,"email": string | null,"employment_status": string,"first_name": string,"id": string,"is_licensed": boolean,"last_name": string,"middle_name": string | null,"mobile": string | null,"prc_license_no": string | null,"remarks": string | null,"teaching_load": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"average_working_days"?: string | null,"category"?: string,"created_at"?: string,"date_hired"?: string | null,"date_of_birth"?: string | null,"degree"?: string | null,"designation"?: string | null,"email"?: string | null,"employment_status"?: string,"first_name": string,"id"?: string,"is_licensed"?: boolean,"last_name": string,"middle_name"?: string | null,"mobile"?: string | null,"prc_license_no"?: string | null,"remarks"?: string | null,"teaching_load"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"average_working_days"?: string | null,"category"?: string,"created_at"?: string,"date_hired"?: string | null,"date_of_birth"?: string | null,"degree"?: string | null,"designation"?: string | null,"email"?: string | null,"employment_status"?: string,"first_name"?: string,"id"?: string,"is_licensed"?: boolean,"last_name"?: string,"middle_name"?: string | null,"mobile"?: string | null,"prc_license_no"?: string | null,"remarks"?: string | null,"teaching_load"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -219,6 +239,9 @@ isOneToOne: false
           Functions: {
             "import_school_year":
 { Args: { "p_payload": Json,"p_school_year_id": string }; Returns: Json
+                           },
+"import_staff_members":
+{ Args: { "p_staff": Json }; Returns: number
                            },
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean

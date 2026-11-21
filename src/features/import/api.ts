@@ -15,6 +15,7 @@ const importResultSchema = z.object({
   sections: z.number(),
   created: z.number(),
   updated: z.number(),
+  staff: z.number(),
 });
 
 export type ImportResult = z.infer<typeof importResultSchema>;

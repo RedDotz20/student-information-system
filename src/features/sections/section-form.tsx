@@ -19,17 +19,25 @@ export const emptySection: SectionFormValues = {
   program: "regular",
   grade: null,
   room: "",
+  adviser_id: "",
   adviser_name: "",
   schedule: "",
 };
 
+/** Radix Select cannot hold an empty value, so "none" stands in for "not in the directory". */
+const NONE = "none";
+
+export type AdviserOption = { id: string; name: string };
+
 type SectionFormProps = {
   defaultValues: SectionFormValues;
+  /** Active personnel the registrar can pick as adviser. */
+  advisers: readonly AdviserOption[];
   submitLabel: string;
   onSubmit: (values: SectionFormValues) => Promise<unknown>;
 };
 
-export function SectionForm({ defaultValues, submitLabel, onSubmit }: SectionFormProps) {
+export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: SectionFormProps) {
   const {
     control,
     register,
@@ -42,6 +50,7 @@ export function SectionForm({ defaultValues, submitLabel, onSubmit }: SectionFor
     defaultValues,
   });
   const isSned = watch("program") === "sned";
+  const adviserId = watch("adviser_id");
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -98,9 +107,39 @@ export function SectionForm({ defaultValues, submitLabel, onSubmit }: SectionFor
               )}
             />
           </FormField>
-          <FormField id="adviser_name" label="Adviser (optional)" error={errors.adviser_name}>
-            <Input {...register("adviser_name")} />
+          <FormField id="adviser_id" label="Adviser (optional)" error={errors.adviser_id}>
+            <Controller
+              control={control}
+              name="adviser_id"
+              render={({ field }) => (
+                <Select
+                  value={field.value || NONE}
+                  onValueChange={(v) => {
+                    const picked = advisers.find((a) => a.id === v);
+                    field.onChange(picked ? picked.id : "");
+                    if (picked) setValue("adviser_name", picked.name);
+                  }}
+                >
+                  <SelectTrigger id="adviser_id" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>Not in personnel list</SelectItem>
+                    {advisers.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </FormField>
+          {!adviserId && (
+            <FormField id="adviser_name" label="Adviser name" error={errors.adviser_name}>
+              <Input {...register("adviser_name")} />
+            </FormField>
+          )}
           <FormField id="room" label="Room (optional)" error={errors.room}>
             <Input {...register("room")} />
           </FormField>

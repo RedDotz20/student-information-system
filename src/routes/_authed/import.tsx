@@ -92,9 +92,17 @@ function ImportPage() {
               <CardHeader>
                 <CardTitle>Ready to import</CardTitle>
                 <CardDescription>
-                  Sheets used: {plan.sheetsFound.masterList}
-                  {plan.sheetsFound.sectionList && `, ${plan.sheetsFound.sectionList}`}
-                  {plan.sheetsFound.summary && `, ${plan.sheetsFound.summary}`}
+                  Sheets used:{" "}
+                  {[
+                    plan.sheetsFound.masterList,
+                    plan.sheetsFound.sectionList,
+                    plan.sheetsFound.summary,
+                    plan.sheetsFound.confirmation,
+                    plan.sheetsFound.escGrantees,
+                    ...plan.sheetsFound.personnel,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
@@ -109,11 +117,12 @@ function ImportPage() {
                     value={plan.students.filter((s) => !s.skip && s.issues.length > 0).length}
                   />
                   <Stat label="Sections" value={plan.sections.length} />
+                  <Stat label="Personnel" value={plan.staff.length} />
                 </dl>
                 {result ? (
                   <p role="status">
                     Done: {result.created} new and {result.updated} updated students,{" "}
-                    {result.sections} sections.{" "}
+                    {result.sections} sections, {result.staff} personnel.{" "}
                     <Link to="/enrollments" className="underline">
                       Open enrollment
                     </Link>
@@ -224,6 +233,10 @@ function Reconciliation({ plan }: { plan: ImportPlan }) {
     {
       title: "On the confirmation or ESC grantees list but not on the master list",
       items: plan.reconciliation.unmatchedListed.map((x) => `${x.list}, row ${x.row}: ${x.name}`),
+    },
+    {
+      title: "Personnel who may be one person spelled two ways (fix the spelling in the workbook)",
+      items: plan.reconciliation.possibleDuplicateStaff.map(([a, b]) => `${a} / ${b}`),
     },
   ];
   return (

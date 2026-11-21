@@ -11,6 +11,12 @@ import {
   type Sheet,
   type SummaryRow,
 } from "./sheets";
+import {
+  mergePersonnel,
+  type PlannedStaff,
+  parsePersonnelSheet,
+  possibleDuplicates,
+} from "./staff";
 
 export type PlannedSection = {
   key: string;
@@ -48,9 +54,11 @@ export type ImportPlan = {
     summary: string | null;
     confirmation: string | null;
     escGrantees: string | null;
+    personnel: string[];
   };
   sections: PlannedSection[];
   students: PlannedStudent[];
+  staff: PlannedStaff[];
   reconciliation: {
     counts: CountCheck[];
     /** Learners on a section list whose name/LRN is not on the master list. */
@@ -61,6 +69,8 @@ export type ImportPlan = {
     snedListedNotTagged: { name: string; row: number }[];
     /** Names on the confirmation or ESC grantees list that match no master-list learner. */
     unmatchedListed: { list: string; name: string; row: number }[];
+    /** Personnel on different sheets who may be one person spelled two ways. */
+    possibleDuplicateStaff: [string, string][];
   };
 };
 
@@ -127,6 +137,13 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
   const summarySheet = findSheet(sheets, /summary/i);
   const confirmationSheet = findSheet(sheets, /confirm/i);
   const escSheet = findSheet(sheets, /esc\s*grantee/i);
+  // The email list is the most complete, so it goes first when merging.
+  const personnelSheets = [/email\s*list/i, /memo\s*signature/i, /recognition/i]
+    .map((pattern) => findSheet(sheets, pattern))
+    .filter((s) => s !== null);
+  const staffLists = personnelSheets.map((s) => parsePersonnelSheet(s, today.getFullYear()));
+  const staffName = (p: PlannedStaff) =>
+    [p.last_name, p.first_name, p.middle_name].filter(Boolean).join(", ");
 
   const master = masterSheet ? parseMasterList(masterSheet, today.getFullYear()) : [];
   const blocks = sectionSheet ? parseSectionBlocks(sectionSheet) : [];
@@ -270,9 +287,11 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       summary: summarySheet?.sheet ?? null,
       confirmation: confirmationSheet?.sheet ?? null,
       escGrantees: escSheet?.sheet ?? null,
+      personnel: personnelSheets.map((s) => s.sheet),
     },
     sections,
     students,
+    staff: mergePersonnel(staffLists),
     reconciliation: {
       counts,
       onlyOnSectionList,
@@ -291,6 +310,10 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       snedListedNotTagged: students
         .filter((s) => !s.sned && s.sned_section_key)
         .map((s) => ({ name: displayName(s), row: s.row })),
+      possibleDuplicateStaff: possibleDuplicates(staffLists).map(([a, b]): [string, string] => [
+        staffName(a),
+        staffName(b),
+      ]),
     },
   };
 }
@@ -299,6 +322,7 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
 export function toImportPayload(plan: ImportPlan) {
   return {
     sections: plan.sections,
+    staff: plan.staff,
     students: plan.students
       .filter((s) => !s.skip)
       .map((s) => ({

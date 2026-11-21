@@ -11,6 +11,7 @@ export const sectionFormSchema = z
     program: z.enum(["regular", "sned"]),
     grade: z.number().int().min(-1).max(12).nullable(),
     room: optionalText,
+    adviser_id: z.union([z.uuid(), z.literal("")]),
     adviser_name: optionalText,
     schedule: optionalText,
   })

@@ -14,6 +14,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/features/enrollments/status-badge";
+import { personnelQueryOptions } from "@/features/personnel/queries";
+import { adviserOptions } from "@/features/personnel/schema";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import type { getSection } from "@/features/sections/api";
 import { activeStatuses, listName, splitBySex } from "@/features/sections/class-list";
@@ -27,9 +29,10 @@ import { gradeLabel, strands } from "@/lib/grade-levels";
 
 export const Route = createFileRoute("/_authed/sections/$sectionId")({
   loader: async ({ context, params }) => {
-    const section = await context.queryClient.ensureQueryData(
-      sectionQueryOptions(params.sectionId),
-    );
+    const [section] = await Promise.all([
+      context.queryClient.ensureQueryData(sectionQueryOptions(params.sectionId)),
+      context.queryClient.ensureQueryData(personnelQueryOptions()),
+    ]);
     if (!section) throw notFound();
   },
   component: SectionPage,
@@ -39,6 +42,7 @@ function SectionPage() {
   const { sectionId } = Route.useParams();
   const navigate = useNavigate();
   const { data: section } = useSuspenseQuery(sectionQueryOptions(sectionId));
+  const { data: personnel } = useSuspenseQuery(personnelQueryOptions());
   const updateSection = useUpdateSection(sectionId);
   const deleteSection = useDeleteSection();
 
@@ -135,9 +139,11 @@ function SectionPage() {
                 program: isSned ? "sned" : "regular",
                 grade: section.grade,
                 room: section.room ?? "",
+                adviser_id: section.adviser_id ?? "",
                 adviser_name: section.adviser_name ?? "",
                 schedule: section.schedule ?? "",
               }}
+              advisers={adviserOptions(personnel, section.adviser_id)}
               submitLabel="Save section"
               onSubmit={(values) => updateSection.mutateAsync(values).catch(() => undefined)}
             />
