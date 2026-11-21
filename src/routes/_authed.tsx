@@ -23,7 +23,7 @@ const navItems = [
   { to: "/students", label: "Students", exact: false },
   { to: "/enrollments", label: "Enrollment", exact: false },
   { to: "/sections", label: "Sections", exact: false },
-  { to: "/documents", label: "Documents", exact: false },
+  { to: "/reports", label: "Reports", exact: false },
   { to: "/import", label: "Import", exact: false },
   { to: "/school-years", label: "School years", exact: false },
   { to: "/settings", label: "Settings", exact: false },

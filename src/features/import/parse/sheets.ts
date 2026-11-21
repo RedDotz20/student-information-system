@@ -14,6 +14,7 @@ import {
   text,
   titleCase,
 } from "./normalize";
+import { parseSubsidy, type Subsidy } from "./subsidy";
 
 export type Row = readonly Cell[];
 export type Sheet = { sheet: string; data: readonly Row[] };
@@ -48,6 +49,7 @@ export type MasterRow = {
   strand: "stem" | "abm" | "humss" | "gas" | "tvl" | null;
   cancelled_on: string | null;
   documents: ParsedDocument[];
+  subsidy: Subsidy | null;
   issues: Issue[];
 };
 
@@ -201,6 +203,7 @@ export function parseMasterList(sheet: Sheet, maxBirthYear: number): MasterRow[]
         strand: grade !== null && grade >= 11 ? parseStrand(remarks) : null,
         cancelled_on,
         documents: [...submitted.documents, ...needed.documents],
+        subsidy: take(parseSubsidy(remarks, grade), "warning"),
         issues,
       },
     ];
@@ -339,4 +342,33 @@ export function parseSummary(sheet: Sheet): SummaryRow[] {
     });
   }
   return rows;
+}
+
+/* ------------------------------------------------------------------ simple name lists */
+
+export type ListedLearner = {
+  row: number;
+  last_name: string;
+  first_name: string;
+  lrn: string | null;
+  /** Every non-empty cell of the row, upper case, for sheet-specific flags. */
+  cells: string[];
+};
+
+/** Numbered rows with "SURNAME, First, Middle" in the second column (confirmation, ESC lists). */
+export function parseNumberedList(sheet: Sheet): ListedLearner[] {
+  return sheet.data.flatMap((row, index) => {
+    if (typeof row[0] !== "number") return [];
+    const name = splitListName(row[1]);
+    if (!name?.first_name) return [];
+    return [
+      {
+        row: index + 1,
+        last_name: name.last_name,
+        first_name: name.first_name,
+        lrn: parseLrn(row[4]).value,
+        cells: row.map((c) => text(c)?.toUpperCase() ?? "").filter(Boolean),
+      },
+    ];
+  });
 }

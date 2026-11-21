@@ -87,6 +87,8 @@ const master: Sheet = {
     masterRow(4, "DELTA", "Di", "G1", "F", "100000000001"),
     masterRow(5, "ECHO", "Ed", "K", "M", null, { note: "CANCELLED 06/15/2026" }),
     masterRow(6, "FOX", "Fe", "G9", "F", "100000000006", { dob: "not a date" }),
+    masterRow(7, "GOLF", "Gil", "G7", "M", "100000000007", { remarks: "ESC-Private" }),
+    masterRow(8, "HOTEL", "Hai", "G11", "F", "100000000008", { remarks: "VMS-Public" }),
   ],
 };
 
@@ -123,7 +125,41 @@ const summary: Sheet = {
   ],
 };
 
-const plan = buildImportPlan([master, sectionList, summary], new Date(2026, 10, 21));
+const confirmation: Sheet = {
+  sheet: "list of students for confirmati",
+  data: [
+    ["LIST OF STUDENTS FOR CONFIRMATION"],
+    ["MALE"],
+    [1, "ALPHA, Ana, Middle", "G1", "F"],
+    [2, "NOBODY, Ned", "G2", "M"],
+  ],
+};
+
+const escGrantees: Sheet = {
+  sheet: "ESC GRANTEES",
+  data: [
+    ["GRADE 7 - MT. SINAI"],
+    ["MALE", null, null, null, null, null, null, "FOR ESC REQUIREMENTS"],
+    [
+      1,
+      "GOLF, Gil, Middle",
+      "G7",
+      "M",
+      100000000007,
+      "ESC-Private",
+      null,
+      "PSA",
+      "SF9",
+      "ESC App",
+      "ENCODED",
+    ],
+  ],
+};
+
+const plan = buildImportPlan(
+  [master, sectionList, summary, confirmation, escGrantees],
+  new Date(2026, 10, 21),
+);
 const byName = (last: string) => plan.students.find((s) => s.last_name === last);
 
 describe("buildImportPlan", () => {
@@ -132,6 +168,8 @@ describe("buildImportPlan", () => {
       masterList: master.sheet,
       sectionList: sectionList.sheet,
       summary: summary.sheet,
+      confirmation: confirmation.sheet,
+      escGrantees: escGrantees.sheet,
     });
   });
 
@@ -194,6 +232,27 @@ describe("buildImportPlan", () => {
     );
   });
 
+  it("reads subsidies, ESC requirement flags and the confirmation list", () => {
+    expect(byName("GOLF")).toMatchObject({
+      subsidy: { subsidy: "esc", subsidy_status: "grantee", subsidy_origin: "private" },
+      subsidy_application_submitted: true,
+      subsidy_encoded: true,
+    });
+    expect(byName("HOTEL")?.subsidy).toEqual({
+      subsidy: "shs_vp",
+      subsidy_status: "grantee",
+      subsidy_origin: "public",
+    });
+    expect(byName("ALPHA")?.for_confirmation).toBe(true);
+    expect(plan.reconciliation.unmatchedListed).toEqual([
+      { list: "For confirmation", name: "NOBODY, Ned", row: 4 },
+    ]);
+    const payload = toImportPayload(plan);
+    expect(payload.students.find((s) => s.last_name === "ALPHA")?.enrollment.status).toBe(
+      "for_confirmation",
+    );
+  });
+
   it("reads the cancellation note", () => {
     expect(byName("ECHO")?.cancelled_on).toBe("2026-06-15");
   });
@@ -213,7 +272,14 @@ describe("buildImportPlan", () => {
 describe("toImportPayload", () => {
   it("leaves out skipped rows and marks cancellations", () => {
     const payload = toImportPayload(plan);
-    expect(payload.students.map((s) => s.last_name)).toEqual(["ALPHA", "BRAVO", "CHARLIE", "ECHO"]);
+    expect(payload.students.map((s) => s.last_name)).toEqual([
+      "ALPHA",
+      "BRAVO",
+      "CHARLIE",
+      "ECHO",
+      "GOLF",
+      "HOTEL",
+    ]);
     const echo = payload.students[3];
     expect(echo.enrollment).toMatchObject({ status: "cancelled", cancelled_on: "2026-06-15" });
     expect(payload.students[0].father_name).toBeNull();

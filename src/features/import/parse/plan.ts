@@ -1,8 +1,10 @@
 import { nameKey } from "./normalize";
 import {
   type Issue,
+  type ListedLearner,
   type MasterRow,
   parseMasterList,
+  parseNumberedList,
   parseSectionBlocks,
   parseSummary,
   type SectionBlock,
@@ -23,6 +25,10 @@ export type PlannedSection = {
 export type PlannedStudent = MasterRow & {
   section_key: string | null;
   sned_section_key: string | null;
+  /** On the "for confirmation" list. */
+  for_confirmation: boolean;
+  subsidy_application_submitted: boolean;
+  subsidy_encoded: boolean;
   /** Rows with an error are not imported. */
   skip: boolean;
 };
@@ -36,7 +42,13 @@ export type CountCheck = {
 };
 
 export type ImportPlan = {
-  sheetsFound: { masterList: string | null; sectionList: string | null; summary: string | null };
+  sheetsFound: {
+    masterList: string | null;
+    sectionList: string | null;
+    summary: string | null;
+    confirmation: string | null;
+    escGrantees: string | null;
+  };
   sections: PlannedSection[];
   students: PlannedStudent[];
   reconciliation: {
@@ -47,6 +59,8 @@ export type ImportPlan = {
     notOnSectionList: { name: string; row: number }[];
     snedTaggedNotListed: { name: string; row: number }[];
     snedListedNotTagged: { name: string; row: number }[];
+    /** Names on the confirmation or ESC grantees list that match no master-list learner. */
+    unmatchedListed: { list: string; name: string; row: number }[];
   };
 };
 
@@ -111,11 +125,27 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
   const masterSheet = findSheet(sheets, /master\s*list/i);
   const sectionSheet = findSheet(sheets, /level.?section/i);
   const summarySheet = findSheet(sheets, /summary/i);
+  const confirmationSheet = findSheet(sheets, /confirm/i);
+  const escSheet = findSheet(sheets, /esc\s*grantee/i);
 
   const master = masterSheet ? parseMasterList(masterSheet, today.getFullYear()) : [];
   const blocks = sectionSheet ? parseSectionBlocks(sectionSheet) : [];
   const summary = summarySheet ? parseSummary(summarySheet) : [];
   const sections = planSections(blocks, summary);
+  const confirmation = confirmationSheet ? parseNumberedList(confirmationSheet) : [];
+  const escListed = escSheet ? parseNumberedList(escSheet) : [];
+  const listedMatched = new Set<ListedLearner>();
+  const findListed = (
+    list: ListedLearner[],
+    m: { lrn: string | null; last_name: string | null; first_name: string | null },
+  ) => {
+    const key = m.last_name && m.first_name ? nameKey(m.last_name, m.first_name) : null;
+    const hit =
+      (m.lrn ? list.find((l) => l.lrn === m.lrn) : undefined) ??
+      (key ? list.find((l) => nameKey(l.last_name, l.first_name) === key) : undefined);
+    if (hit) listedMatched.add(hit);
+    return hit;
+  };
 
   // Index section-list members by LRN and by name.
   type Placement = { block: SectionBlock; member: SectionBlock["members"][number] };
@@ -188,8 +218,18 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       });
     }
     const strand = m.strand ?? homeroom?.member.strand ?? null;
+    const esc = findListed(escListed, { ...m, lrn });
+    const subsidy =
+      m.subsidy ??
+      (esc && m.grade !== null && m.grade >= 7 && m.grade <= 10
+        ? { subsidy: "esc" as const, subsidy_status: "grantee" as const, subsidy_origin: null }
+        : null);
     return {
       ...m,
+      subsidy,
+      for_confirmation: findListed(confirmation, { ...m, lrn }) !== undefined,
+      subsidy_application_submitted: !!esc?.cells.some((c) => /^ESC\s*APP/.test(c)),
+      subsidy_encoded: !!esc?.cells.includes("ENCODED"),
       lrn,
       registration_number,
       strand: m.grade !== null && m.grade >= 11 ? strand : null,
@@ -228,6 +268,8 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       masterList: masterSheet?.sheet ?? null,
       sectionList: sectionSheet?.sheet ?? null,
       summary: summarySheet?.sheet ?? null,
+      confirmation: confirmationSheet?.sheet ?? null,
+      escGrantees: escSheet?.sheet ?? null,
     },
     sections,
     students,
@@ -240,6 +282,12 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       snedTaggedNotListed: students
         .filter((s) => s.sned && !s.sned_section_key)
         .map((s) => ({ name: displayName(s), row: s.row })),
+      unmatchedListed: [
+        ...confirmation.map((l) => ({ list: "For confirmation", l })),
+        ...escListed.map((l) => ({ list: "ESC grantees", l })),
+      ]
+        .filter(({ l }) => !listedMatched.has(l))
+        .map(({ list, l }) => ({ list, name: displayName(l), row: l.row })),
       snedListedNotTagged: students
         .filter((s) => !s.sned && s.sned_section_key)
         .map((s) => ({ name: displayName(s), row: s.row })),
@@ -276,9 +324,18 @@ export function toImportPayload(plan: ImportPlan) {
           strand: s.strand,
           registration_number: s.registration_number,
           student_type: s.student_type,
-          status: s.cancelled_on ? "cancelled" : "enrolled",
+          status: s.cancelled_on
+            ? "cancelled"
+            : s.for_confirmation
+              ? "for_confirmation"
+              : "enrolled",
           cancelled_on: s.cancelled_on,
           remarks: s.remarks,
+          subsidy: s.subsidy?.subsidy ?? null,
+          subsidy_status: s.subsidy?.subsidy_status ?? null,
+          subsidy_origin: s.subsidy?.subsidy_origin ?? null,
+          subsidy_application_submitted: s.subsidy_application_submitted,
+          subsidy_encoded: s.subsidy_encoded,
         },
       })),
   };

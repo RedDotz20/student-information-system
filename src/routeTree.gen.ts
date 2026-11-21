@@ -20,6 +20,8 @@ import { Route as AuthedImportRouteImport } from './routes/_authed/import'
 import { Route as AuthedSchoolYearsRouteImport } from './routes/_authed/school-years'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedEnrollmentsIndexRouteImport } from './routes/_authed/enrollments/index'
+import { Route as AuthedReportsIndexRouteImport } from './routes/_authed/reports/index'
+import { Route as AuthedReportsReportRouteImport } from './routes/_authed/reports/$report'
 import { Route as AuthedSectionsIndexRouteImport } from './routes/_authed/sections/index'
 import { Route as AuthedSectionsSectionIdRouteImport } from './routes/_authed/sections/$sectionId'
 import { Route as AuthedStudentsIndexRouteImport } from './routes/_authed/students/index'
@@ -80,6 +82,16 @@ const AuthedEnrollmentsIndexRoute = AuthedEnrollmentsIndexRouteImport.update({
   path: '/enrollments/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedReportsIndexRoute = AuthedReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedReportsReportRoute = AuthedReportsReportRouteImport.update({
+  id: '/reports/$report',
+  path: '/reports/$report',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedSectionsIndexRoute = AuthedSectionsIndexRouteImport.update({
   id: '/sections/',
   path: '/sections/',
@@ -116,10 +128,12 @@ export interface FileRoutesByFullPath {
   '/import': typeof AuthedImportRoute
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
+  '/reports/$report': typeof AuthedReportsReportRoute
   '/sections/$sectionId': typeof AuthedSectionsSectionIdRoute
   '/students/$studentId': typeof AuthedStudentsStudentIdRoute
   '/students/new': typeof AuthedStudentsNewRoute
   '/enrollments/': typeof AuthedEnrollmentsIndexRoute
+  '/reports/': typeof AuthedReportsIndexRoute
   '/sections/': typeof AuthedSectionsIndexRoute
   '/students/': typeof AuthedStudentsIndexRoute
 }
@@ -133,10 +147,12 @@ export interface FileRoutesByTo {
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
   '/': typeof AuthedIndexRoute
+  '/reports/$report': typeof AuthedReportsReportRoute
   '/sections/$sectionId': typeof AuthedSectionsSectionIdRoute
   '/students/$studentId': typeof AuthedStudentsStudentIdRoute
   '/students/new': typeof AuthedStudentsNewRoute
   '/enrollments': typeof AuthedEnrollmentsIndexRoute
+  '/reports': typeof AuthedReportsIndexRoute
   '/sections': typeof AuthedSectionsIndexRoute
   '/students': typeof AuthedStudentsIndexRoute
 }
@@ -152,10 +168,12 @@ export interface FileRoutesById {
   '/_authed/school-years': typeof AuthedSchoolYearsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/reports/$report': typeof AuthedReportsReportRoute
   '/_authed/sections/$sectionId': typeof AuthedSectionsSectionIdRoute
   '/_authed/students/$studentId': typeof AuthedStudentsStudentIdRoute
   '/_authed/students/new': typeof AuthedStudentsNewRoute
   '/_authed/enrollments/': typeof AuthedEnrollmentsIndexRoute
+  '/_authed/reports/': typeof AuthedReportsIndexRoute
   '/_authed/sections/': typeof AuthedSectionsIndexRoute
   '/_authed/students/': typeof AuthedStudentsIndexRoute
 }
@@ -171,10 +189,12 @@ export interface FileRouteTypes {
     | '/import'
     | '/school-years'
     | '/settings'
+    | '/reports/$report'
     | '/sections/$sectionId'
     | '/students/$studentId'
     | '/students/new'
     | '/enrollments/'
+    | '/reports/'
     | '/sections/'
     | '/students/'
   fileRoutesByTo: FileRoutesByTo
@@ -188,10 +208,12 @@ export interface FileRouteTypes {
     | '/school-years'
     | '/settings'
     | '/'
+    | '/reports/$report'
     | '/sections/$sectionId'
     | '/students/$studentId'
     | '/students/new'
     | '/enrollments'
+    | '/reports'
     | '/sections'
     | '/students'
   id:
@@ -206,10 +228,12 @@ export interface FileRouteTypes {
     | '/_authed/school-years'
     | '/_authed/settings'
     | '/_authed/'
+    | '/_authed/reports/$report'
     | '/_authed/sections/$sectionId'
     | '/_authed/students/$studentId'
     | '/_authed/students/new'
     | '/_authed/enrollments/'
+    | '/_authed/reports/'
     | '/_authed/sections/'
     | '/_authed/students/'
   fileRoutesById: FileRoutesById
@@ -301,6 +325,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedEnrollmentsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/reports/': {
+      id: '/_authed/reports/'
+      path: '/reports'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof AuthedReportsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/reports/$report': {
+      id: '/_authed/reports/$report'
+      path: '/reports/$report'
+      fullPath: '/reports/$report'
+      preLoaderRoute: typeof AuthedReportsReportRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/sections/': {
       id: '/_authed/sections/'
       path: '/sections'
@@ -345,10 +383,12 @@ interface AuthedRouteChildren {
   AuthedSchoolYearsRoute: typeof AuthedSchoolYearsRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedReportsReportRoute: typeof AuthedReportsReportRoute
   AuthedSectionsSectionIdRoute: typeof AuthedSectionsSectionIdRoute
   AuthedStudentsStudentIdRoute: typeof AuthedStudentsStudentIdRoute
   AuthedStudentsNewRoute: typeof AuthedStudentsNewRoute
   AuthedEnrollmentsIndexRoute: typeof AuthedEnrollmentsIndexRoute
+  AuthedReportsIndexRoute: typeof AuthedReportsIndexRoute
   AuthedSectionsIndexRoute: typeof AuthedSectionsIndexRoute
   AuthedStudentsIndexRoute: typeof AuthedStudentsIndexRoute
 }
@@ -359,10 +399,12 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSchoolYearsRoute: AuthedSchoolYearsRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedReportsReportRoute: AuthedReportsReportRoute,
   AuthedSectionsSectionIdRoute: AuthedSectionsSectionIdRoute,
   AuthedStudentsStudentIdRoute: AuthedStudentsStudentIdRoute,
   AuthedStudentsNewRoute: AuthedStudentsNewRoute,
   AuthedEnrollmentsIndexRoute: AuthedEnrollmentsIndexRoute,
+  AuthedReportsIndexRoute: AuthedReportsIndexRoute,
   AuthedSectionsIndexRoute: AuthedSectionsIndexRoute,
   AuthedStudentsIndexRoute: AuthedStudentsIndexRoute,
 }

@@ -5,9 +5,16 @@ import {
   type EnrollmentStatus,
   enrollmentStatuses,
   isStrand,
+  lisStatuses,
   type StudentType,
   studentTypes,
+  subsidies,
+  subsidyOrigins,
+  subsidyStatuses,
 } from "./schema";
+
+const oneOf = <T extends object>(options: T, value: string | null): (keyof T & string) | "" =>
+  value !== null && value in options ? (value as keyof T & string) : "";
 
 export type Enrollment = Tables<"enrollments">;
 
@@ -23,6 +30,13 @@ function toRow(values: EnrollmentFormValues) {
     enrolled_on: values.enrolled_on,
     cancelled_on: values.cancelled_on || null,
     remarks: values.remarks || null,
+    subsidy: values.subsidy || null,
+    subsidy_status: values.subsidy_status || null,
+    subsidy_origin: values.subsidy_origin || null,
+    subsidy_application_submitted: values.subsidy !== "" && values.subsidy_application_submitted,
+    subsidy_encoded: values.subsidy !== "" && values.subsidy_encoded,
+    lis_status: values.lis_status || null,
+    lis_remarks: values.lis_remarks || null,
   } satisfies TablesUpdate<"enrollments">;
 }
 
@@ -38,6 +52,13 @@ export function toFormValues(e: Enrollment): EnrollmentFormValues {
     enrolled_on: e.enrolled_on,
     cancelled_on: e.cancelled_on ?? "",
     remarks: e.remarks ?? "",
+    subsidy: oneOf(subsidies, e.subsidy),
+    subsidy_status: oneOf(subsidyStatuses, e.subsidy_status),
+    subsidy_origin: oneOf(subsidyOrigins, e.subsidy_origin),
+    subsidy_application_submitted: e.subsidy_application_submitted,
+    subsidy_encoded: e.subsidy_encoded,
+    lis_status: oneOf(lisStatuses, e.lis_status),
+    lis_remarks: e.lis_remarks ?? "",
   };
 }
 

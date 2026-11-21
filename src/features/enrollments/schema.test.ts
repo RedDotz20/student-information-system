@@ -12,6 +12,13 @@ const valid: EnrollmentFormValues = {
   enrolled_on: "2026-06-15",
   cancelled_on: "",
   remarks: "",
+  subsidy: "",
+  subsidy_status: "",
+  subsidy_origin: "",
+  subsidy_application_submitted: false,
+  subsidy_encoded: false,
+  lis_status: "",
+  lis_remarks: "",
 };
 
 describe("enrollmentFormSchema", () => {
@@ -25,6 +32,8 @@ describe("enrollmentFormSchema", () => {
     ["a 4-digit registration number", { registration_number: "1234-2026" }],
     ["a grade 12 strand", { grade: 12, strand: "stem" }],
     ["a cancellation with a date", { status: "cancelled", cancelled_on: "2026-07-08" }],
+    ["an ESC grantee in grade 7", { subsidy: "esc", subsidy_status: "grantee" }],
+    ["a voucher in grade 11", { grade: 11, subsidy: "shs_vp", subsidy_status: "qvr" }],
   ])("accepts %s", (_, override) => {
     expect(enrollmentFormSchema.safeParse({ ...valid, ...override }).success).toBe(true);
   });
@@ -35,6 +44,13 @@ describe("enrollmentFormSchema", () => {
     ["the old YYYY-NNNN number", { registration_number: "2026-0001" }, "registration_number"],
     ["a strand below grade 11", { strand: "abm" }, "strand"],
     ["a cancellation without a date", { status: "cancelled" }, "cancelled_on"],
+    ["ESC in grade 3", { grade: 3, subsidy: "esc", subsidy_status: "grantee" }, "subsidy"],
+    [
+      "a voucher in grade 10",
+      { grade: 10, subsidy: "shs_vp", subsidy_status: "grantee" },
+      "subsidy",
+    ],
+    ["a subsidy without a status", { subsidy: "esc" }, "subsidy_status"],
   ])("rejects %s", (_, override, path) => {
     const result = enrollmentFormSchema.safeParse({ ...valid, ...override });
     expect(result.success).toBe(false);

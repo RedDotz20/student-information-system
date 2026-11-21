@@ -3,7 +3,7 @@ import { Controller, useForm } from "react-hook-form";
 import { FormField } from "@/components/form-field";
 import { GradeSelect } from "@/components/grade-select";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -19,7 +19,12 @@ import {
   type EnrollmentFormValues,
   enrollmentFormSchema,
   enrollmentStatuses,
+  lisStatuses,
   studentTypes,
+  subsidies,
+  subsidyFitsGrade,
+  subsidyOrigins,
+  subsidyStatuses,
 } from "./schema";
 
 /** Radix Select cannot hold an empty value, so "none" stands in for a blank choice. */
@@ -38,7 +43,40 @@ export const emptyEnrollment = (): EnrollmentFormValues => ({
   enrolled_on: today(),
   cancelled_on: "",
   remarks: "",
+  subsidy: "",
+  subsidy_status: "",
+  subsidy_origin: "",
+  subsidy_application_submitted: false,
+  subsidy_encoded: false,
+  lis_status: "",
+  lis_remarks: "",
 });
+
+type OptionalSelectProps = {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: Record<string, string>;
+  noneLabel: string;
+};
+
+function OptionalSelect({ id, value, onChange, options, noneLabel }: OptionalSelectProps) {
+  return (
+    <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
+      <SelectTrigger id={id} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NONE}>{noneLabel}</SelectItem>
+        {Object.entries(options).map(([v, label]) => (
+          <SelectItem key={v} value={v}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 type EnrollmentFormProps = {
   defaultValues: EnrollmentFormValues;
@@ -70,6 +108,12 @@ export function EnrollmentForm({
   const status = watch("status");
   const homerooms = sections.filter((s) => s.program === "regular" && s.grade === grade);
   const snedSections = sections.filter((s) => s.program === "sned");
+  const subsidy = watch("subsidy");
+  const subsidyOptions: Record<string, string> = Object.fromEntries(
+    Object.entries(subsidies).filter(
+      ([key]) => key === subsidy || subsidyFitsGrade(key as keyof typeof subsidies, grade),
+    ),
+  );
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -242,6 +286,121 @@ export function EnrollmentForm({
             </FormField>
           )}
         </div>
+        {Object.keys(subsidyOptions).length > 0 && (
+          <FieldSet>
+            <FieldLegend variant="label">Subsidy</FieldLegend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField id="enrollment-subsidy" label="Program" error={errors.subsidy}>
+                <Controller
+                  control={control}
+                  name="subsidy"
+                  render={({ field }) => (
+                    <OptionalSelect
+                      id="enrollment-subsidy"
+                      value={field.value}
+                      onChange={(v) => {
+                        field.onChange(v);
+                        if (v === "") setValue("subsidy_status", "");
+                        else if (!watch("subsidy_status")) setValue("subsidy_status", "grantee");
+                      }}
+                      options={subsidyOptions}
+                      noneLabel="None"
+                    />
+                  )}
+                />
+              </FormField>
+              {subsidy && (
+                <>
+                  <FormField
+                    id="enrollment-subsidy_status"
+                    label="Subsidy status"
+                    error={errors.subsidy_status}
+                  >
+                    <Controller
+                      control={control}
+                      name="subsidy_status"
+                      render={({ field }) => (
+                        <OptionalSelect
+                          id="enrollment-subsidy_status"
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={subsidyStatuses}
+                          noneLabel="Not set"
+                        />
+                      )}
+                    />
+                  </FormField>
+                  <FormField
+                    id="enrollment-subsidy_origin"
+                    label="Coming from"
+                    error={errors.subsidy_origin}
+                  >
+                    <Controller
+                      control={control}
+                      name="subsidy_origin"
+                      render={({ field }) => (
+                        <OptionalSelect
+                          id="enrollment-subsidy_origin"
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={subsidyOrigins}
+                          noneLabel="Not noted"
+                        />
+                      )}
+                    />
+                  </FormField>
+                  <div className="grid content-end gap-2">
+                    <Field orientation="horizontal">
+                      <input
+                        id="enrollment-subsidy_application_submitted"
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        {...register("subsidy_application_submitted")}
+                      />
+                      <FieldLabel htmlFor="enrollment-subsidy_application_submitted">
+                        Application submitted
+                      </FieldLabel>
+                    </Field>
+                    <Field orientation="horizontal">
+                      <input
+                        id="enrollment-subsidy_encoded"
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        {...register("subsidy_encoded")}
+                      />
+                      <FieldLabel htmlFor="enrollment-subsidy_encoded">
+                        Encoded in portal
+                      </FieldLabel>
+                    </Field>
+                  </div>
+                </>
+              )}
+            </div>
+          </FieldSet>
+        )}
+        <FieldSet>
+          <FieldLegend variant="label">LIS</FieldLegend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField id="enrollment-lis_status" label="LIS status" error={errors.lis_status}>
+              <Controller
+                control={control}
+                name="lis_status"
+                render={({ field }) => (
+                  <OptionalSelect
+                    id="enrollment-lis_status"
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={lisStatuses}
+                    noneLabel="Not checked"
+                  />
+                )}
+              />
+            </FormField>
+            <FormField id="enrollment-lis_remarks" label="LIS remarks" error={errors.lis_remarks}>
+              <Input placeholder="No SF10 submitted" {...register("lis_remarks")} />
+            </FormField>
+          </div>
+        </FieldSet>
         <FormField id="enrollment-remarks" label="Remarks (optional)" error={errors.remarks}>
           <Textarea rows={2} {...register("remarks")} />
         </FormField>

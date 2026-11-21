@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"enrollments": {
                   Row: {
-                    "cancelled_on": string | null,"created_at": string,"enrolled_on": string,"grade": number,"id": string,"registration_number": string | null,"remarks": string | null,"school_year_id": string,"section_id": string | null,"sned_section_id": string | null,"status": string,"strand": string | null,"student_id": string,"student_type": string,"updated_at": string
+                    "cancelled_on": string | null,"created_at": string,"enrolled_on": string,"grade": number,"id": string,"lis_remarks": string | null,"lis_status": string | null,"registration_number": string | null,"remarks": string | null,"school_year_id": string,"section_id": string | null,"sned_section_id": string | null,"status": string,"strand": string | null,"student_id": string,"student_type": string,"subsidy": string | null,"subsidy_application_submitted": boolean,"subsidy_encoded": boolean,"subsidy_origin": string | null,"subsidy_status": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_on"?: string | null,"created_at"?: string,"enrolled_on"?: string,"grade": number,"id"?: string,"registration_number"?: string | null,"remarks"?: string | null,"school_year_id": string,"section_id"?: string | null,"sned_section_id"?: string | null,"status"?: string,"strand"?: string | null,"student_id": string,"student_type"?: string,"updated_at"?: string
+                    "cancelled_on"?: string | null,"created_at"?: string,"enrolled_on"?: string,"grade": number,"id"?: string,"lis_remarks"?: string | null,"lis_status"?: string | null,"registration_number"?: string | null,"remarks"?: string | null,"school_year_id": string,"section_id"?: string | null,"sned_section_id"?: string | null,"status"?: string,"strand"?: string | null,"student_id": string,"student_type"?: string,"subsidy"?: string | null,"subsidy_application_submitted"?: boolean,"subsidy_encoded"?: boolean,"subsidy_origin"?: string | null,"subsidy_status"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "cancelled_on"?: string | null,"created_at"?: string,"enrolled_on"?: string,"grade"?: number,"id"?: string,"registration_number"?: string | null,"remarks"?: string | null,"school_year_id"?: string,"section_id"?: string | null,"sned_section_id"?: string | null,"status"?: string,"strand"?: string | null,"student_id"?: string,"student_type"?: string,"updated_at"?: string
+                    "cancelled_on"?: string | null,"created_at"?: string,"enrolled_on"?: string,"grade"?: number,"id"?: string,"lis_remarks"?: string | null,"lis_status"?: string | null,"registration_number"?: string | null,"remarks"?: string | null,"school_year_id"?: string,"section_id"?: string | null,"sned_section_id"?: string | null,"status"?: string,"strand"?: string | null,"student_id"?: string,"student_type"?: string,"subsidy"?: string | null,"subsidy_application_submitted"?: boolean,"subsidy_encoded"?: boolean,"subsidy_origin"?: string | null,"subsidy_status"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
