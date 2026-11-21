@@ -13,6 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { personnelQueryOptions } from "@/features/personnel/queries";
+import { exportXlsx } from "@/features/reports/export";
+import { ExportButton } from "@/features/reports/export-button";
 import {
   isPersonnelReportId,
   personnelGroups,
@@ -44,10 +46,34 @@ function PersonnelReportPage() {
           title={report.title}
           description={`${report.description} ${total} personnel.`}
           actions={
-            <Button variant="outline" onClick={() => window.print()} disabled={total === 0}>
-              <Printer />
-              Print
-            </Button>
+            <>
+              <ExportButton
+                disabled={total === 0}
+                onExport={() =>
+                  exportXlsx(
+                    `${report.title}.xlsx`,
+                    report.title,
+                    groups.flatMap((g) =>
+                      g.members.map((m, i) => ({ group: g.label, no: i + 1, m })),
+                    ),
+                    [
+                      { header: "Group", value: (r) => r.group, width: 22 },
+                      { header: "No.", value: (r) => r.no, width: 5 },
+                      { header: "Name", value: (r) => listName(r.m), width: 36 },
+                      ...report.columns.map((c) => ({
+                        header: c.header,
+                        value: (r: { m: (typeof members)[number] }) => c.value(r.m),
+                        width: 24,
+                      })),
+                    ],
+                  )
+                }
+              />
+              <Button variant="outline" onClick={() => window.print()} disabled={total === 0}>
+                <Printer />
+                Print
+              </Button>
+            </>
           }
         />
       </div>

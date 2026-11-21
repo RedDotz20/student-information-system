@@ -17,6 +17,21 @@ function ReportsPage() {
     <>
       <PageHeader title="Reports" description="Printable lists for the registrar." />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ReportCard description="Male, female and total per grade and section.">
+          <Link to="/" className={stretched}>
+            Summary of enrollment
+          </Link>
+        </ReportCard>
+        <ReportCard description="Every learner this school year, with contact details and parents.">
+          <Link to="/reports/master-list" className={stretched}>
+            Master list
+          </Link>
+        </ReportCard>
+        <ReportCard description="Sign-in sheets per section for the orientation.">
+          <Link to="/reports/orientation" className={stretched}>
+            Orientation attendance
+          </Link>
+        </ReportCard>
         <ReportCard description="Learners who still have documents to submit.">
           <Link to="/documents" className={stretched}>
             Incomplete documents

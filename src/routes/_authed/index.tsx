@@ -15,6 +15,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { statsQueryOptions } from "@/features/dashboard/queries";
+import { summaryRows } from "@/features/dashboard/summary";
+import { exportXlsx } from "@/features/reports/export";
+import { ExportButton } from "@/features/reports/export-button";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { gradeLabel, strands } from "@/lib/grade-levels";
@@ -45,10 +48,31 @@ function Dashboard() {
         title="Dashboard"
         description={`School year ${year.name}`}
         actions={
-          <Button variant="outline" onClick={() => window.print()} className="print:hidden">
-            <Printer />
-            Print summary
-          </Button>
+          <div className="flex gap-2 print:hidden">
+            <ExportButton
+              onExport={() =>
+                exportXlsx(
+                  `Summary of enrollment SY ${year.name}.xlsx`,
+                  "Summary of enrollment",
+                  summaryRows(summary, gradeLabel, (s) => strands[s as keyof typeof strands] ?? s),
+                  [
+                    { header: "Level", value: (r) => r.level, width: 12 },
+                    { header: "Section", value: (r) => r.section, width: 24 },
+                    { header: "Room", value: (r) => r.room, width: 8 },
+                    { header: "Adviser", value: (r) => r.adviser, width: 28 },
+                    { header: "Time", value: (r) => r.time, width: 14 },
+                    { header: "Male", value: (r) => r.male, width: 8 },
+                    { header: "Female", value: (r) => r.female, width: 8 },
+                    { header: "Total", value: (r) => r.total, width: 8 },
+                  ],
+                )
+              }
+            />
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer />
+              Print summary
+            </Button>
+          </div>
         }
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-5 print:hidden">

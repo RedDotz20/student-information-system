@@ -94,3 +94,52 @@ export function summarizeEnrollment(
     missingSex: countWhere((e) => e.student?.sex !== "male" && e.student?.sex !== "female"),
   };
 }
+
+export type SummaryRow = {
+  level: string | null;
+  section: string | null;
+  room: string | null;
+  adviser: string | null;
+  time: string | null;
+  male: number;
+  female: number;
+  total: number;
+};
+
+/** The summary flattened into spreadsheet rows, in the same order as the printed table. */
+export function summaryRows(
+  summary: ReturnType<typeof summarizeEnrollment>,
+  gradeName: (grade: number) => string,
+  strandName: (strand: string) => string,
+): SummaryRow[] {
+  const blank = { room: null, adviser: null, time: null };
+  return [
+    ...summary.byGrade.flatMap((g) => [
+      ...g.sections.map((s) => ({
+        level: gradeName(g.grade),
+        section: s.name,
+        room: s.room,
+        adviser: s.adviser_name,
+        time: s.schedule,
+        male: s.male,
+        female: s.female,
+        total: s.total,
+      })),
+      ...(g.unassigned.total > 0 || g.sections.length === 0
+        ? [{ level: gradeName(g.grade), section: "No section assigned", ...blank, ...g.unassigned }]
+        : []),
+      ...(g.sned.total > 0
+        ? [{ level: gradeName(g.grade), section: "of whom in SNED", ...blank, ...g.sned }]
+        : []),
+    ]),
+    ...summary.strands.map((s) => ({
+      level: null,
+      section: `SHS strand: ${strandName(s.strand)}`,
+      ...blank,
+      male: s.male,
+      female: s.female,
+      total: s.total,
+    })),
+    { level: "Total", section: null, ...blank, ...summary.totals },
+  ];
+}

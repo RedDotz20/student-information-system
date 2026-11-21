@@ -13,6 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { enrollmentsQueryOptions } from "@/features/enrollments/queries";
+import { exportXlsx } from "@/features/reports/export";
+import { ExportButton } from "@/features/reports/export-button";
 import { isRosterReportId, rosterReports, rosterRows } from "@/features/reports/roster-reports";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
@@ -43,10 +45,29 @@ function RosterReportPage() {
           title={report.title}
           description={`${report.description} ${rows.length} learner${rows.length === 1 ? "" : "s"}, SY ${year.name}.`}
           actions={
-            <Button variant="outline" onClick={() => window.print()} disabled={rows.length === 0}>
-              <Printer />
-              Print
-            </Button>
+            <>
+              <ExportButton
+                disabled={rows.length === 0}
+                onExport={() =>
+                  exportXlsx(`${report.title} SY ${year.name}.xlsx`, report.title, rows, [
+                    { header: "No.", value: (_, i) => i + 1, width: 5 },
+                    {
+                      header: "Learner",
+                      value: (e) => (e.student ? listName(e.student) : null),
+                      width: 36,
+                    },
+                    { header: "LRN", value: (e) => e.student?.lrn ?? null, width: 15 },
+                    { header: "Grade", value: (e) => gradeLabel(e.grade), width: 10 },
+                    { header: "Section", value: (e) => e.section?.name ?? null, width: 18 },
+                    ...report.columns.map((c) => ({ header: c.header, value: c.value, width: 18 })),
+                  ])
+                }
+              />
+              <Button variant="outline" onClick={() => window.print()} disabled={rows.length === 0}>
+                <Printer />
+                Print
+              </Button>
+            </>
           }
         />
       </div>

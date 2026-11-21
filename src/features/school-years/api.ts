@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { supabase, unwrap, unwrapMaybe } from "@/lib/supabase";
 import type { Tables } from "@/types/database.types";
 import type { SchoolYearFormValues } from "./schema";
@@ -37,4 +38,18 @@ export async function createSchoolYear(values: SchoolYearFormValues) {
 
 export async function setCurrentSchoolYear(id: string) {
   unwrap(await supabase.rpc("set_current_school_year", { p_id: id }));
+}
+
+const rolloverResultSchema = z.object({
+  sections: z.number(),
+  created: z.number(),
+  graduated: z.number(),
+});
+
+export type RolloverResult = z.infer<typeof rolloverResultSchema>;
+
+/** Copy sections and promote enrolled learners from one school year into the next. */
+export async function rolloverSchoolYear(from: string, to: string): Promise<RolloverResult> {
+  const data = unwrap(await supabase.rpc("rollover_school_year", { p_from: from, p_to: to }));
+  return rolloverResultSchema.parse(data);
 }

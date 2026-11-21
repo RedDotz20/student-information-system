@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeEnrollment } from "./summary";
+import { summarizeEnrollment, summaryRows } from "./summary";
 
 const section = (id: string, grade: number | null, program = "regular") => ({
   id,
@@ -69,5 +69,22 @@ describe("summarizeEnrollment", () => {
     expect(summary.newStudents).toBe(1);
     expect(summary.forConfirmation).toBe(1);
     expect(summary.missingSex).toBe(0);
+  });
+
+  it("flattens into spreadsheet rows ending with the grand total", () => {
+    const rows = summaryRows(
+      summary,
+      (g) => `G${g}`,
+      (s) => s.toUpperCase(),
+    );
+    expect(rows.map((r) => [r.level, r.section, r.total])).toEqual([
+      ["G1", "clare", 2],
+      ["G1", "No section assigned", 1],
+      ["G1", "of whom in SNED", 1],
+      ["G5", "luke", 0],
+      ["G12", "No section assigned", 2],
+      [null, "SHS strand: STEM", 2],
+      ["Total", null, 5],
+    ]);
   });
 });

@@ -246,6 +246,9 @@ isOneToOne: false
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"rollover_school_year":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "set_current_school_year":
 { Args: { "p_id": string }; Returns: undefined
                            }

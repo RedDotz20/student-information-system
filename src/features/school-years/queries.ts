@@ -5,6 +5,7 @@ import {
   createSchoolYear,
   listSchoolYears,
   requireCurrentSchoolYear,
+  rolloverSchoolYear,
   setCurrentSchoolYear,
 } from "./api";
 
@@ -48,6 +49,20 @@ export function useSetCurrentSchoolYear() {
     onSuccess: () => {
       void queryClient.invalidateQueries();
       toast.success("Current school year changed");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useRolloverSchoolYear() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ from, to }: { from: string; to: string }) => rolloverSchoolYear(from, to),
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries();
+      toast.success(
+        `Rolled over: ${result.created} learners for confirmation, ${result.sections} sections copied, ${result.graduated} graduates left out.`,
+      );
     },
     onError: (error) => toast.error(error.message),
   });
