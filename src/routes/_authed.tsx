@@ -1,16 +1,18 @@
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { GraduationCap, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getSession } from "@/features/auth/session";
+import { getSession, isStaffQueryOptions } from "@/features/auth/session";
 import { supabase } from "@/lib/supabase";
 
-/** Pathless layout: every route under `_authed/` requires a signed-in user. */
+/** Pathless layout: every route under `_authed/` requires a signed-in staff member. */
 export const Route = createFileRoute("/_authed")({
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location, context }) => {
     const session = await getSession();
     if (!session) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
+    const isStaff = await context.queryClient.ensureQueryData(isStaffQueryOptions(session.user.id));
+    if (!isStaff) throw redirect({ to: "/no-access" });
     return { session };
   },
   component: AuthedLayout,

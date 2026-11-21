@@ -33,8 +33,9 @@ cp .env.example .env.local   # paste the URL + Publishable key from db:status
 pnpm dev           # http://localhost:5173
 ```
 
-Sign up at `/signup`. Email confirmation is off locally (`supabase/config.toml` →
-`[auth.email] enable_confirmations = false`), so you're logged in straight away.
+Sign in at `/login` as **staff@example.com / password123**. `supabase/seed.sql` creates this
+local-only staff account. Public sign-up is off; see [Access control](#access-control) for how to
+add more staff.
 
 Local services:
 
@@ -63,15 +64,20 @@ re-applies migrations plus `supabase/seed.sql`.
 3. In the dashboard, go to **Project Settings → API Keys** and copy the Project URL and the
    **Publishable key** into `.env.local`. The commented "Hosted" block in `.env.example` shows the
    format.
-4. In **Authentication → URL Configuration**, add your app URL (e.g. `http://localhost:5173` and your
-   production domain) to the redirect URLs.
-5. `pnpm dev`.
+4. In **Authentication → URL Configuration**, set the Site URL to your app URL, and add your app
+   URLs (e.g. `http://localhost:5173` and your production domain) to the redirect URLs.
+5. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**.
+   `config.toml` only configures the local stack; hosted settings are set in the dashboard.
+6. In **Authentication → Emails**, replace the **Invite user** and **Reset password** templates with
+   `supabase/templates/invite.html` and `supabase/templates/recovery.html`. They link to
+   `/reset-password`, where the user sets a password.
+7. Invite yourself and grant staff access. See [Access control](#access-control).
+8. `pnpm dev`.
 
-Hosted projects require email confirmation by default. After sign-up, confirm through the email
-link, then sign in.
-
-Seed data is **not** pushed to hosted projects. To load it anyway, run `supabase/seed.sql` in the
-dashboard's SQL editor, or use `npx supabase db push --include-seed`.
+Seed data is **not** pushed to hosted projects. **Never** run `supabase/seed.sql` or
+`db push --include-seed` against a hosted project. It creates a staff login with a publicly known
+password. To load sample data, run only the `students`, `courses` and `enrollments` inserts from it
+in the SQL editor.
 
 To deploy the frontend, run `pnpm build` and serve `dist/` on any static host (Vercel, Netlify,
 Cloudflare Pages…). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the host's
@@ -83,6 +89,7 @@ environment, and configure SPA fallback to `index.html`.
 pnpm db:migration:new add_sections   # creates supabase/migrations/<timestamp>_add_sections.sql
 # edit the SQL…
 pnpm db:reset                        # re-apply locally
+pnpm db:test                         # run the pgTAP tests in supabase/tests (RLS checks)
 pnpm db:types                        # regenerate src/types/database.types.ts
 pnpm db:push                         # when ready, apply to the hosted project
 ```
@@ -102,6 +109,7 @@ migration. `pnpm db:types:remote` generates types from the linked hosted project
 | `check`                              | Biome lint + format + organize imports (write)    |
 | `db:start` / `db:stop` / `db:status` | Manage the local Supabase stack                   |
 | `db:reset`                           | Recreate the local DB from migrations and seed    |
+| `db:test`                            | Run database (pgTAP) tests                        |
 | `db:migration:new`                   | New empty migration                               |
 | `db:diff`                            | Generate a migration from local schema changes    |
 | `db:types`                           | Generate TS types from the local DB               |
@@ -114,8 +122,11 @@ migration. `pnpm db:types:remote` generates types from the linked hosted project
 src/
   routes/                 # TanStack Router file-based routes
     __root.tsx            # root layout (toaster, devtools); router context = { queryClient }
-    login.tsx, signup.tsx # public auth pages
-    _authed.tsx           # pathless layout: redirects to /login without a session
+    login.tsx             # sign in
+    forgot-password.tsx   # request a reset email
+    reset-password.tsx    # invite / reset links land here to set a password
+    no-access.tsx         # signed in but not staff
+    _authed.tsx           # pathless layout: requires a session and staff membership
     _authed/              # dashboard, students, courses, enrollments
   features/<domain>/
     schema.ts             # Zod schemas (form validation)
@@ -129,13 +140,39 @@ src/
 supabase/
   config.toml             # local stack config
   migrations/             # schema (tables, triggers, RLS policies)
-  seed.sql                # local sample data
+  tests/                  # pgTAP database tests (`pnpm db:test`)
+  templates/              # invite and password-reset email templates
+  seed.sql                # local sample data + local staff login
 ```
 
-## Security notes
+## Access control
 
-- Row Level Security is enabled on every table. The policies allow any **signed-in** user to
-  read and write, which suits a single-school admin tool. Tighten them (for example with a
-  `role` claim or an `admins` table) before giving accounts to students.
+The app is for staff only, and accounts are invite-only.
+
+- A user can read or change data only if their user id is in `public.staff`. The RLS policies
+  enforce this through `public.is_staff()`. Signing in is not enough.
+- The `staff` table is not reachable through the Data API. Only an administrator, using the SQL
+  editor or the service role, can add or remove staff.
+- Public sign-up is off: `enable_signup = false` locally, and the dashboard toggle on hosted
+  projects.
+
+Add a staff member:
+
+1. In Studio or the dashboard, go to **Authentication → Users → Invite user** and enter their
+   email. Locally, the email arrives in Mailpit.
+2. Grant access in the SQL editor:
+
+   ```sql
+   insert into public.staff (user_id)
+   select id from auth.users where email = 'new.staff@school.edu';
+   ```
+
+3. The invitee follows the email link, sets a password, and is signed in.
+
+A signed-in user who is not staff sees a "No access yet" page instead of data. Remove access with
+`delete from public.staff where user_id = '<id>';`. Delete the user under **Authentication → Users**
+to remove their login.
+
+## Security notes
 - Only the publishable (anon) key ships to the browser. Never put the secret or `service_role`
   key in a `VITE_*` variable.
