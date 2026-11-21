@@ -1,25 +1,72 @@
 import { supabase, unwrap } from "@/lib/supabase";
-import type { EnrollmentFormValues } from "./schema";
+import type { Tables, TablesUpdate } from "@/types/database.types";
+import {
+  type EnrollmentFormValues,
+  type EnrollmentStatus,
+  enrollmentStatuses,
+  isStrand,
+  type StudentType,
+  studentTypes,
+} from "./schema";
 
-/** Disabled grade inputs submit `undefined`; the database expects `null`. */
-const toRow = (values: EnrollmentFormValues) => ({ ...values, grade: values.grade ?? null });
+export type Enrollment = Tables<"enrollments">;
 
-const enrollmentSelect =
-  "*, student:students(id, registration_number, first_name, last_name), course:courses(id, code, title)";
+function toRow(values: EnrollmentFormValues) {
+  return {
+    grade: values.grade,
+    section_id: values.section_id || null,
+    sned_section_id: values.sned_section_id || null,
+    strand: values.strand || null,
+    registration_number: values.registration_number || null,
+    student_type: values.student_type,
+    status: values.status,
+    enrolled_on: values.enrolled_on,
+    cancelled_on: values.cancelled_on || null,
+    remarks: values.remarks || null,
+  } satisfies TablesUpdate<"enrollments">;
+}
 
-export async function listEnrollments() {
+export function toFormValues(e: Enrollment): EnrollmentFormValues {
+  return {
+    grade: e.grade,
+    section_id: e.section_id ?? "",
+    sned_section_id: e.sned_section_id ?? "",
+    strand: isStrand(e.strand) ? e.strand : "",
+    registration_number: e.registration_number ?? "",
+    student_type: e.student_type in studentTypes ? (e.student_type as StudentType) : "old",
+    status: e.status in enrollmentStatuses ? (e.status as EnrollmentStatus) : "enrolled",
+    enrolled_on: e.enrolled_on,
+    cancelled_on: e.cancelled_on ?? "",
+    remarks: e.remarks ?? "",
+  };
+}
+
+export async function listEnrollments(schoolYearId: string) {
   return unwrap(
     await supabase
       .from("enrollments")
-      .select(enrollmentSelect)
-      .order("created_at", { ascending: false }),
+      .select(
+        "*, student:students(id, last_name, first_name, middle_name, sex, lrn), section:sections!section_id(id, name), sned_section:sections!sned_section_id(id, name)",
+      )
+      .eq("school_year_id", schoolYearId)
+      .order("grade"),
   );
 }
 
 export type EnrollmentWithRelations = Awaited<ReturnType<typeof listEnrollments>>[number];
 
-export async function createEnrollment(values: EnrollmentFormValues) {
-  return unwrap(await supabase.from("enrollments").insert(toRow(values)).select().single());
+export async function createEnrollment(
+  studentId: string,
+  schoolYearId: string,
+  values: EnrollmentFormValues,
+) {
+  return unwrap(
+    await supabase
+      .from("enrollments")
+      .insert({ ...toRow(values), student_id: studentId, school_year_id: schoolYearId })
+      .select()
+      .single(),
+  );
 }
 
 export async function updateEnrollment(id: string, values: EnrollmentFormValues) {

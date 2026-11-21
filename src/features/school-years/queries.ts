@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { auditKeys } from "@/features/audit/queries";
 import {
   createSchoolYear,
-  getCurrentSchoolYear,
   listSchoolYears,
+  requireCurrentSchoolYear,
   setCurrentSchoolYear,
 } from "./api";
 
@@ -18,7 +18,7 @@ export const schoolYearsQueryOptions = () =>
   queryOptions({ queryKey: schoolYearKeys.list(), queryFn: listSchoolYears });
 
 export const currentSchoolYearQueryOptions = () =>
-  queryOptions({ queryKey: schoolYearKeys.current(), queryFn: getCurrentSchoolYear });
+  queryOptions({ queryKey: schoolYearKeys.current(), queryFn: requireCurrentSchoolYear });
 
 function useInvalidate() {
   const queryClient = useQueryClient();

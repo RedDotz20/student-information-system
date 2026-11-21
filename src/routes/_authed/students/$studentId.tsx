@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -13,22 +13,34 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AuditTable } from "@/features/audit/audit-table";
+import { rowAuditQueryOptions } from "@/features/audit/queries";
+import { toFormValues as toEnrollmentFormValues } from "@/features/enrollments/api";
+import { EnrollmentForm, emptyEnrollment } from "@/features/enrollments/enrollment-form";
+import { useCreateEnrollment, useUpdateEnrollment } from "@/features/enrollments/queries";
 import { StatusBadge } from "@/features/enrollments/status-badge";
+import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
+import { sectionsQueryOptions } from "@/features/sections/queries";
 import { toFormValues } from "@/features/students/api";
 import {
   studentQueryOptions,
   useDeleteStudent,
   useUpdateStudent,
 } from "@/features/students/queries";
-import { gradeLabel } from "@/features/students/schema";
 import { StudentForm } from "@/features/students/student-form";
+import { gradeLabel } from "@/lib/grade-levels";
 
 export const Route = createFileRoute("/_authed/students/$studentId")({
   loader: async ({ context, params }) => {
-    const student = await context.queryClient.ensureQueryData(
-      studentQueryOptions(params.studentId),
-    );
+    const [student, year] = await Promise.all([
+      context.queryClient.ensureQueryData(studentQueryOptions(params.studentId)),
+      context.queryClient.ensureQueryData(currentSchoolYearQueryOptions()),
+    ]);
     if (!student) throw notFound();
+    await Promise.all([
+      context.queryClient.ensureQueryData(sectionsQueryOptions(year.id)),
+      context.queryClient.ensureQueryData(rowAuditQueryOptions("students", params.studentId)),
+    ]);
   },
   component: StudentDetailPage,
 });
@@ -37,17 +49,30 @@ function StudentDetailPage() {
   const { studentId } = Route.useParams();
   const navigate = useNavigate();
   const { data: student } = useSuspenseQuery(studentQueryOptions(studentId));
+  const { data: year } = useSuspenseQuery(currentSchoolYearQueryOptions());
+  const { data: sections } = useSuspenseQuery(sectionsQueryOptions(year.id));
+  const { data: audit } = useSuspenseQuery(rowAuditQueryOptions("students", studentId));
   const updateStudent = useUpdateStudent(studentId);
   const deleteStudent = useDeleteStudent();
+  const createEnrollment = useCreateEnrollment(studentId, year.id);
+  const updateEnrollment = useUpdateEnrollment();
 
   if (!student) return null;
   const { enrollments, ...details } = student;
+  const current = enrollments.find((e) => e.school_year_id === year.id);
+  const history = enrollments
+    .filter((e) => e.school_year_id !== year.id)
+    .toSorted((a, b) => (b.school_year?.name ?? "").localeCompare(a.school_year?.name ?? ""));
 
   return (
     <>
       <PageHeader
         title={`${student.first_name} ${student.last_name}`}
-        description={`${student.registration_number} · ${student.level} · ${gradeLabel(student.grade)}`}
+        description={
+          current
+            ? `${gradeLabel(current.grade)}${current.section ? ` · ${current.section.name}` : ""} · SY ${year.name}`
+            : `Not enrolled for SY ${year.name}`
+        }
         actions={
           <ConfirmDelete
             title="Delete student?"
@@ -69,7 +94,7 @@ function StudentDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Details</CardTitle>
+            <CardTitle>Learner profile</CardTitle>
           </CardHeader>
           <CardContent>
             <StudentForm
@@ -80,54 +105,77 @@ function StudentDetailPage() {
             />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Enrollments</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {enrollments.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                Not enrolled in any courses.{" "}
-                <Link to="/enrollments" className="underline underline-offset-4">
-                  Enroll now
-                </Link>
-              </p>
-            ) : (
+        <div className="grid content-start gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Enrollment · SY {year.name}</CardTitle>
+              {!current && (
+                <CardDescription>Not enrolled yet. Fill in the form to enroll.</CardDescription>
+              )}
+            </CardHeader>
+            <CardContent>
+              <EnrollmentForm
+                key={current?.updated_at ?? "new"}
+                sections={sections}
+                defaultValues={current ? toEnrollmentFormValues(current) : emptyEnrollment()}
+                submitLabel={current ? "Save enrollment" : "Enroll"}
+                onSubmit={(values) =>
+                  (current
+                    ? updateEnrollment.mutateAsync({ id: current.id, values })
+                    : createEnrollment.mutateAsync(values)
+                  ).catch(() => undefined)
+                }
+              />
+            </CardContent>
+          </Card>
+          {history.length > 0 && (
+            <Card className="pb-0">
+              <CardHeader>
+                <CardTitle>Earlier school years</CardTitle>
+              </CardHeader>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Course</TableHead>
-                    <TableHead>Term</TableHead>
+                    <TableHead>School year</TableHead>
+                    <TableHead>Grade</TableHead>
+                    <TableHead>Section</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Grade</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {enrollments.map((e) => (
+                  {history.map((e) => (
                     <TableRow key={e.id}>
+                      <TableCell>{e.school_year?.name}</TableCell>
+                      <TableCell>{gradeLabel(e.grade)}</TableCell>
                       <TableCell>
-                        {e.course && (
+                        {e.section ? (
                           <Link
-                            to="/courses/$courseId"
-                            params={{ courseId: e.course.id }}
-                            className="font-medium hover:underline"
+                            to="/sections/$sectionId"
+                            params={{ sectionId: e.section.id }}
+                            className="hover:underline"
                           >
-                            {e.course.code}
+                            {e.section.name}
                           </Link>
+                        ) : (
+                          "—"
                         )}
                       </TableCell>
-                      <TableCell className="text-xs">{e.term}</TableCell>
                       <TableCell>
                         <StatusBadge status={e.status} />
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{e.grade ?? "—"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            )}
-          </CardContent>
-        </Card>
+            </Card>
+          )}
+          <Card className="pb-0">
+            <CardHeader>
+              <CardTitle>Profile changes</CardTitle>
+            </CardHeader>
+            <AuditTable entries={audit} showTable={false} />
+          </Card>
+        </div>
       </div>
     </>
   );

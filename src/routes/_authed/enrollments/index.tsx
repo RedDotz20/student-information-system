@@ -1,8 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { z } from "zod";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { GradeSelect } from "@/components/grade-select";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,8 +14,15 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -22,83 +31,129 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { EnrollmentWithRelations } from "@/features/enrollments/api";
+import { type EnrollmentWithRelations, toFormValues } from "@/features/enrollments/api";
 import { EnrollmentForm } from "@/features/enrollments/enrollment-form";
 import {
   enrollmentsQueryOptions,
-  useCreateEnrollment,
   useDeleteEnrollment,
   useUpdateEnrollment,
 } from "@/features/enrollments/queries";
-import type { EnrollmentStatus } from "@/features/enrollments/schema";
+import { enrollmentStatuses, studentTypes } from "@/features/enrollments/schema";
 import { StatusBadge } from "@/features/enrollments/status-badge";
+import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
+import { listName } from "@/features/sections/class-list";
+import { sectionsQueryOptions } from "@/features/sections/queries";
+import { gradeLabel, strands } from "@/lib/grade-levels";
+
+const ALL = "all";
+
+const searchSchema = z.object({
+  grade: z.number().int().min(-1).max(12).optional().catch(undefined),
+  status: z.string().optional().catch(undefined),
+});
 
 export const Route = createFileRoute("/_authed/enrollments/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(enrollmentsQueryOptions()),
+  validateSearch: searchSchema,
+  loader: async ({ context }) => {
+    const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
+    await Promise.all([
+      context.queryClient.ensureQueryData(enrollmentsQueryOptions(year.id)),
+      context.queryClient.ensureQueryData(sectionsQueryOptions(year.id)),
+    ]);
+  },
   component: EnrollmentsPage,
 });
 
 function EnrollmentsPage() {
-  const { data: enrollments } = useSuspenseQuery(enrollmentsQueryOptions());
-  const createEnrollment = useCreateEnrollment();
+  const { grade, status } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { data: year } = useSuspenseQuery(currentSchoolYearQueryOptions());
+  const { data: enrollments } = useSuspenseQuery(enrollmentsQueryOptions(year.id));
+  const { data: sections } = useSuspenseQuery(sectionsQueryOptions(year.id));
   const updateEnrollment = useUpdateEnrollment();
   const deleteEnrollment = useDeleteEnrollment();
-  const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<EnrollmentWithRelations | null>(null);
+
+  const rows = enrollments
+    .filter((e) => grade === undefined || e.grade === grade)
+    .filter((e) => status === undefined || e.status === status)
+    .toSorted(
+      (a, b) =>
+        a.grade - b.grade ||
+        (a.student?.last_name ?? "").localeCompare(b.student?.last_name ?? "") ||
+        (a.student?.first_name ?? "").localeCompare(b.student?.first_name ?? ""),
+    );
 
   return (
     <>
       <PageHeader
-        title="Enrollments"
-        description="Enroll students in courses and record grades."
-        actions={
-          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus />
-                Enroll student
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Enroll student</DialogTitle>
-                <DialogDescription>Add a student to a course for a term.</DialogDescription>
-              </DialogHeader>
-              <EnrollmentForm
-                submitLabel="Enroll"
-                onSubmit={(values) =>
-                  createEnrollment
-                    .mutateAsync(values)
-                    .then(() => setCreateOpen(false))
-                    .catch(() => undefined)
-                }
-              />
-            </DialogContent>
-          </Dialog>
-        }
+        title="Enrollment"
+        description={`SY ${year.name} · ${rows.length} of ${enrollments.length} enrollment${enrollments.length === 1 ? "" : "s"}. Enroll a learner from their student page.`}
       />
-
+      <div className="mb-4 flex flex-wrap items-end gap-4">
+        <div className="grid w-48 gap-2">
+          <Label htmlFor="filter-grade">Grade</Label>
+          <div className="flex gap-1">
+            <GradeSelect
+              id="filter-grade"
+              value={grade}
+              placeholder="All grades"
+              onChange={(g) => void navigate({ search: (s) => ({ ...s, grade: g }) })}
+            />
+            {grade !== undefined && (
+              <Button
+                variant="ghost"
+                onClick={() => void navigate({ search: (s) => ({ ...s, grade: undefined }) })}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="grid w-48 gap-2">
+          <Label htmlFor="filter-status">Status</Label>
+          <Select
+            value={status ?? ALL}
+            onValueChange={(v) =>
+              void navigate({ search: (s) => ({ ...s, status: v === ALL ? undefined : v }) })
+            }
+          >
+            <SelectTrigger id="filter-status" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All statuses</SelectItem>
+              {Object.entries(enrollmentStatuses).map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
       <Card className="py-0">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Student</TableHead>
-              <TableHead>Course</TableHead>
-              <TableHead className="hidden sm:table-cell">Term</TableHead>
+              <TableHead>Learner</TableHead>
+              <TableHead>Grade</TableHead>
+              <TableHead>Section</TableHead>
+              <TableHead>Reg. no.</TableHead>
+              <TableHead>New/Old</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Grade</TableHead>
               <TableHead className="w-24" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {enrollments.length === 0 && (
+            {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                  No enrollments yet.
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                  No enrollments match.
                 </TableCell>
               </TableRow>
             )}
-            {enrollments.map((e) => (
+            {rows.map((e) => (
               <TableRow key={e.id}>
                 <TableCell>
                   {e.student && (
@@ -107,26 +162,27 @@ function EnrollmentsPage() {
                       params={{ studentId: e.student.id }}
                       className="font-medium hover:underline"
                     >
-                      {e.student.last_name}, {e.student.first_name}
+                      {listName(e.student)}
                     </Link>
                   )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {gradeLabel(e.grade)}
+                  {e.strand && ` · ${strands[e.strand as keyof typeof strands] ?? e.strand}`}
                 </TableCell>
                 <TableCell>
-                  {e.course && (
-                    <Link
-                      to="/courses/$courseId"
-                      params={{ courseId: e.course.id }}
-                      className="hover:underline"
-                    >
-                      {e.course.code}
-                    </Link>
+                  {e.section?.name ?? "—"}
+                  {e.sned_section && (
+                    <span className="text-muted-foreground"> + SNED {e.sned_section.name}</span>
                   )}
                 </TableCell>
-                <TableCell className="hidden text-xs sm:table-cell">{e.term}</TableCell>
+                <TableCell className="font-mono text-xs">{e.registration_number ?? "—"}</TableCell>
+                <TableCell>
+                  {studentTypes[e.student_type as keyof typeof studentTypes] ?? e.student_type}
+                </TableCell>
                 <TableCell>
                   <StatusBadge status={e.status} />
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{e.grade ?? "—"}</TableCell>
                 <TableCell className="text-right">
                   <Button
                     variant="ghost"
@@ -138,7 +194,7 @@ function EnrollmentsPage() {
                   </Button>
                   <ConfirmDelete
                     title="Remove enrollment?"
-                    description="The enrollment and its grade will be permanently removed."
+                    description="The enrollment for this school year will be permanently removed. The student record is kept."
                     onConfirm={() => deleteEnrollment.mutate(e.id)}
                     trigger={
                       <Button variant="ghost" size="icon" aria-label="Delete enrollment">
@@ -154,22 +210,16 @@ function EnrollmentsPage() {
       </Card>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit enrollment</DialogTitle>
-            <DialogDescription>Update the term, status, or grade.</DialogDescription>
+            <DialogDescription>{editing?.student && listName(editing.student)}</DialogDescription>
           </DialogHeader>
           {editing && (
             <EnrollmentForm
-              lockParticipants
+              sections={sections}
+              defaultValues={toFormValues(editing)}
               submitLabel="Save changes"
-              defaultValues={{
-                student_id: editing.student_id,
-                course_id: editing.course_id,
-                term: editing.term,
-                status: editing.status as EnrollmentStatus,
-                grade: editing.grade,
-              }}
               onSubmit={(values) =>
                 updateEnrollment
                   .mutateAsync({ id: editing.id, values })

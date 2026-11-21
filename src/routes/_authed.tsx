@@ -21,8 +21,8 @@ export const Route = createFileRoute("/_authed")({
 const navItems = [
   { to: "/", label: "Dashboard", exact: true },
   { to: "/students", label: "Students", exact: false },
-  { to: "/courses", label: "Courses", exact: false },
-  { to: "/enrollments", label: "Enrollments", exact: false },
+  { to: "/enrollments", label: "Enrollment", exact: false },
+  { to: "/sections", label: "Sections", exact: false },
   { to: "/school-years", label: "School years", exact: false },
   { to: "/settings", label: "Settings", exact: false },
 ] as const;
@@ -32,7 +32,7 @@ function AuthedLayout() {
 
   return (
     <div className="min-h-svh">
-      <header className="border-b bg-background">
+      <header className="border-b bg-background print:hidden">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
           <Link to="/" className="flex items-center gap-2 font-semibold">
             <GraduationCap className="size-5" />
@@ -62,7 +62,7 @@ function AuthedLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 print:max-w-none print:p-0">
         <Outlet />
       </main>
     </div>

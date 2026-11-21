@@ -1,6 +1,6 @@
 # Student Information System
 
-A small student information system (students, courses, enrollments and grades) built with:
+A K-12 student information system (learners, school years, sections and enrollments) built with:
 
 | Concern            | Tool                                                  |
 | ------------------ | ----------------------------------------------------- |
@@ -76,7 +76,7 @@ re-applies migrations plus `supabase/seed.sql`.
 
 Seed data is **not** pushed to hosted projects. **Never** run `supabase/seed.sql` or
 `db push --include-seed` against a hosted project. It creates a staff login with a publicly known
-password. To load sample data, run only the `students`, `courses` and `enrollments` inserts from it
+password. To load sample data, run only the `students`, `sections` and `enrollments` inserts from it
 in the SQL editor.
 
 To deploy the frontend, run `pnpm build` and serve `dist/` on any static host (Vercel, Netlify,
@@ -127,7 +127,7 @@ src/
     reset-password.tsx    # invite / reset links land here to set a password
     no-access.tsx         # signed in but not staff
     _authed.tsx           # pathless layout: requires a session and staff membership
-    _authed/              # dashboard, students, courses, enrollments
+    _authed/              # dashboard, students, enrollments, sections, school years, settings
   features/<domain>/
     schema.ts             # Zod schemas (form validation)
     api.ts                # typed Supabase calls

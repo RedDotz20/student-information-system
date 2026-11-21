@@ -24,6 +24,13 @@ export async function getCurrentSchoolYear() {
   );
 }
 
+/** The current school year; most screens are scoped to it. */
+export async function requireCurrentSchoolYear() {
+  const year = await getCurrentSchoolYear();
+  if (!year) throw new Error("No current school year. Set one under School years.");
+  return year;
+}
+
 export async function createSchoolYear(values: SchoolYearFormValues) {
   return unwrap(await supabase.from("school_years").insert(toRow(values)).select().single());
 }

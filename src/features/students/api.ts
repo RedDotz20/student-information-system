@@ -1,13 +1,18 @@
 import { sanitizeSearch, supabase, unwrap, unwrapMaybe } from "@/lib/supabase";
 import type { Tables, TablesInsert } from "@/types/database.types";
-import { type StudentDocument, type StudentFormValues, studentDocuments } from "./schema";
+import {
+  type Sex,
+  type StudentDocument,
+  type StudentFormValues,
+  sexes,
+  studentDocuments,
+} from "./schema";
 
 export type Student = Tables<"students">;
 
 const nullableKeys = [
   "lrn",
   "middle_name",
-  "section",
   "contact_number",
   "address",
   "father_name",
@@ -25,15 +30,14 @@ function toRow(values: StudentFormValues): TablesInsert<"students"> {
   return row;
 }
 
-export function toFormValues(s: Student): StudentFormValues {
+/** `sex` is undefined for records created before it was required; the form then asks for it. */
+export function toFormValues(s: Student): Omit<StudentFormValues, "sex"> & { sex?: Sex } {
   return {
-    registration_number: s.registration_number,
     lrn: s.lrn ?? "",
     last_name: s.last_name,
     first_name: s.first_name,
     middle_name: s.middle_name ?? "",
-    grade: s.grade,
-    section: s.section ?? "",
+    sex: s.sex && s.sex in sexes ? (s.sex as Sex) : undefined,
     date_of_birth: s.date_of_birth,
     contact_number: s.contact_number ?? "",
     address: s.address ?? "",
@@ -41,7 +45,6 @@ export function toFormValues(s: Student): StudentFormValues {
     father_occupation: s.father_occupation ?? "",
     mother_name: s.mother_name ?? "",
     mother_occupation: s.mother_occupation ?? "",
-    is_new: s.is_new,
     previous_school: s.previous_school ?? "",
     submitted_documents: s.submitted_documents.filter(
       (doc): doc is StudentDocument => doc in studentDocuments,
@@ -50,12 +53,20 @@ export function toFormValues(s: Student): StudentFormValues {
   };
 }
 
-export async function listStudents(search = "") {
-  let query = supabase.from("students").select("*").order("last_name").order("first_name");
+/** Students with their enrollment in `schoolYearId` (an empty array when not enrolled). */
+export async function listStudents(schoolYearId: string, search = "") {
+  let query = supabase
+    .from("students")
+    .select(
+      "*, enrollments(id, grade, status, student_type, registration_number, section:sections!section_id(name))",
+    )
+    .eq("enrollments.school_year_id", schoolYearId)
+    .order("last_name")
+    .order("first_name");
   const term = sanitizeSearch(search);
   if (term) {
     query = query.or(
-      ["first_name", "middle_name", "last_name", "registration_number", "lrn"]
+      ["first_name", "middle_name", "last_name", "lrn"]
         .map((col) => `${col}.ilike.%${term}%`)
         .join(","),
     );
@@ -67,7 +78,9 @@ export async function getStudent(id: string) {
   return unwrapMaybe(
     await supabase
       .from("students")
-      .select("*, enrollments(*, course:courses(id, code, title, units))")
+      .select(
+        "*, enrollments(*, school_year:school_years(id, name, is_current), section:sections!section_id(id, name), sned_section:sections!sned_section_id(id, name))",
+      )
       .eq("id", id)
       .maybeSingle(),
   );

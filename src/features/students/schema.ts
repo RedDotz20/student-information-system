@@ -13,23 +13,9 @@ export type StudentDocument = keyof typeof studentDocuments;
 
 const documentKeys = Object.keys(studentDocuments) as [StudentDocument, ...StudentDocument[]];
 
-/** Grades grouped by level; mirrors the generated `level` column. Grade 0 = Kinder. */
-export const gradesByLevel = {
-  Kindergarten: [0],
-  Elementary: [1, 2, 3, 4, 5, 6],
-  "Junior High School": [7, 8, 9, 10],
-  "Senior High School": [11, 12],
-} as const;
+export const sexes = { male: "Male", female: "Female" } as const;
 
-export function levelOf(grade: number) {
-  return Object.entries(gradesByLevel).find(([, grades]) =>
-    (grades as readonly number[]).includes(grade),
-  )?.[0];
-}
-
-export function gradeLabel(grade: number) {
-  return grade === 0 ? "Kinder" : `Grade ${grade}`;
-}
+export type Sex = keyof typeof sexes;
 
 /** Documents still missing; every listed document is required. */
 export function documentsToSubmit(submitted: readonly string[]) {
@@ -47,10 +33,6 @@ export function ageFrom(dateOfBirth: string, today: Date) {
 const optionalText = z.string().trim().max(200, "Keep it under 200 characters");
 
 export const studentFormSchema = z.object({
-  registration_number: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{4}$/, "Use the format YYYY-NNNN (e.g. 2025-0001)"),
   lrn: z.union([
     z
       .string()
@@ -61,12 +43,7 @@ export const studentFormSchema = z.object({
   last_name: z.string().trim().min(1, "Surname is required"),
   first_name: z.string().trim().min(1, "First name is required"),
   middle_name: optionalText,
-  grade: z
-    .number({ error: "Grade is required" })
-    .int()
-    .min(0, "Select a grade")
-    .max(12, "Select a grade"),
-  section: optionalText,
+  sex: z.enum(["male", "female"], { error: "Select male or female" }),
   date_of_birth: z.iso.date("Enter a valid date"),
   contact_number: z.union([
     z
@@ -80,7 +57,6 @@ export const studentFormSchema = z.object({
   father_occupation: optionalText,
   mother_name: optionalText,
   mother_occupation: optionalText,
-  is_new: z.boolean(),
   previous_school: optionalText,
   submitted_documents: z.array(z.enum(documentKeys)),
   remarks: z.string().trim().max(1000, "Keep it under 1000 characters"),

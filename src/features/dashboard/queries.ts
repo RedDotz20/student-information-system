@@ -1,30 +1,18 @@
 import { queryOptions } from "@tanstack/react-query";
-import { supabase, toError } from "@/lib/supabase";
+import { listEnrollments } from "@/features/enrollments/api";
+import { listSections } from "@/features/sections/api";
+import { summarizeEnrollment } from "./summary";
 
 export const statsKeys = { all: ["stats"] as const };
 
-async function count(table: "students" | "courses" | "enrollments", status?: string) {
-  const query = supabase.from(table).select("*", { count: "exact", head: true });
-  const { count, error } = status
-    ? await supabase
-        .from("enrollments")
-        .select("*", { count: "exact", head: true })
-        .eq("status", status)
-    : await query;
-  if (error) throw toError(error);
-  return count ?? 0;
-}
-
-export const statsQueryOptions = () =>
+export const statsQueryOptions = (schoolYearId: string) =>
   queryOptions({
-    queryKey: statsKeys.all,
+    queryKey: [...statsKeys.all, schoolYearId],
     queryFn: async () => {
-      const [students, courses, enrollments, active] = await Promise.all([
-        count("students"),
-        count("courses"),
-        count("enrollments"),
-        count("enrollments", "enrolled"),
+      const [enrollments, sections] = await Promise.all([
+        listEnrollments(schoolYearId),
+        listSections(schoolYearId),
       ]);
-      return { students, courses, enrollments, active };
+      return summarizeEnrollment(enrollments, sections);
     },
   });

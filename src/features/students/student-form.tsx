@@ -7,9 +7,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -17,21 +15,17 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   ageFrom,
   documentsToSubmit,
-  gradeLabel,
-  gradesByLevel,
-  levelOf,
   type StudentFormValues,
+  sexes,
   studentDocuments,
   studentFormSchema,
 } from "./schema";
 
 const emptyValues: DefaultValues<StudentFormValues> = {
-  registration_number: "",
   lrn: "",
   last_name: "",
   first_name: "",
   middle_name: "",
-  section: "",
   date_of_birth: "",
   contact_number: "",
   address: "",
@@ -39,14 +33,13 @@ const emptyValues: DefaultValues<StudentFormValues> = {
   father_occupation: "",
   mother_name: "",
   mother_occupation: "",
-  is_new: true,
   previous_school: "",
   submitted_documents: [],
   remarks: "",
 };
 
 type StudentFormProps = {
-  defaultValues?: StudentFormValues;
+  defaultValues?: DefaultValues<StudentFormValues>;
   submitLabel: string;
   onSubmit: (values: StudentFormValues) => Promise<unknown>;
 };
@@ -63,7 +56,6 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
     defaultValues: defaultValues ?? emptyValues,
   });
 
-  const grade = watch("grade");
   const dateOfBirth = watch("date_of_birth");
   const missingDocuments = documentsToSubmit(watch("submitted_documents") ?? []);
   const age = /^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth ?? "")
@@ -73,74 +65,6 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
-        <FieldSet>
-          <FieldLegend>Enrollment</FieldLegend>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              id="registration_number"
-              label="Registration number"
-              error={errors.registration_number}
-            >
-              <Input placeholder="2025-0001" {...register("registration_number")} />
-            </FormField>
-            <FormField id="lrn" label="LRN (optional)" error={errors.lrn}>
-              <Input inputMode="numeric" placeholder="12 digits" {...register("lrn")} />
-            </FormField>
-            <FormField
-              id="grade"
-              label="Grade"
-              description={grade === undefined ? undefined : `Level: ${levelOf(grade)}`}
-              error={errors.grade}
-            >
-              <Controller
-                control={control}
-                name="grade"
-                render={({ field }) => (
-                  <Select
-                    value={field.value === undefined ? "" : String(field.value)}
-                    onValueChange={(value) => field.onChange(Number(value))}
-                  >
-                    <SelectTrigger id="grade" aria-invalid={!!errors.grade} className="w-full">
-                      <SelectValue placeholder="Select a grade" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(gradesByLevel).map(([level, grades]) => (
-                        <SelectGroup key={level}>
-                          <SelectLabel>{level}</SelectLabel>
-                          {grades.map((g) => (
-                            <SelectItem key={g} value={String(g)}>
-                              {gradeLabel(g)}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </FormField>
-            <FormField id="section" label="Section (optional)" error={errors.section}>
-              <Input {...register("section")} />
-            </FormField>
-            <FormField
-              id="previous_school"
-              label="Previous school (optional)"
-              error={errors.previous_school}
-            >
-              <Input {...register("previous_school")} />
-            </FormField>
-            <Field orientation="horizontal">
-              <input
-                id="is_new"
-                type="checkbox"
-                className="size-4 accent-primary"
-                {...register("is_new")}
-              />
-              <FieldLabel htmlFor="is_new">New student</FieldLabel>
-            </Field>
-          </div>
-        </FieldSet>
-
         <FieldSet>
           <FieldLegend>Personal information</FieldLegend>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -161,6 +85,29 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
             >
               <Input type="date" {...register("date_of_birth")} />
             </FormField>
+            <FormField id="sex" label="Sex" error={errors.sex}>
+              <Controller
+                control={control}
+                name="sex"
+                render={({ field }) => (
+                  <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                    <SelectTrigger id="sex" aria-invalid={!!errors.sex} className="w-full">
+                      <SelectValue placeholder="Select" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(sexes).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </FormField>
+            <FormField id="lrn" label="LRN (optional)" error={errors.lrn}>
+              <Input inputMode="numeric" placeholder="12 digits" {...register("lrn")} />
+            </FormField>
             <FormField
               id="contact_number"
               label="Contact number (optional)"
@@ -171,6 +118,13 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
           </div>
           <FormField id="address" label="Address (optional)" error={errors.address}>
             <Input autoComplete="street-address" {...register("address")} />
+          </FormField>
+          <FormField
+            id="previous_school"
+            label="Previous school (optional)"
+            error={errors.previous_school}
+          >
+            <Input {...register("previous_school")} />
           </FormField>
         </FieldSet>
 

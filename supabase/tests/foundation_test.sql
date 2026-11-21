@@ -68,7 +68,8 @@ select results_eq(
 );
 select is(
   (select old_data ->> 'first_name' from public.audit_log
-   where table_name = 'students' and action = 'update'),
+   where table_name = 'students' and action = 'update'
+     and row_id = '33333333-3333-4333-8333-333333333333'),
   'Audit',
   'the audit row keeps the old values'
 );

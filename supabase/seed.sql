@@ -1,35 +1,49 @@
 -- Sample data loaded by `supabase db reset` (local only; never pushed to production)
 
 insert into public.students (
-  id, registration_number, last_name, first_name, middle_name, grade, lrn, remarks, date_of_birth,
+  id, last_name, first_name, middle_name, sex, lrn, date_of_birth,
   contact_number, address, father_name, father_occupation, mother_name, mother_occupation,
-  is_new, submitted_documents, previous_school
+  submitted_documents, previous_school
 ) values
-  ('00000000-0000-4000-8000-000000000001', '2024-0001', 'Santos', 'Maria', 'Lopez', 8, '123456789012', null, '2012-03-14',
+  ('00000000-0000-4000-8000-000000000001', 'Santos', 'Maria', 'Lopez', 'female', '123456789012', '2012-03-14',
    '09171234567', '12 Mabini St., Quezon City', 'Pedro Santos', 'Driver', 'Rosa Santos', 'Teacher',
-   false, '{psa_birth_certificate,form_138,form_137,good_moral,id_photo}', null),
-  ('00000000-0000-4000-8000-000000000002', '2024-0002', 'Dela Cruz', 'Juan', null, 11, '123456789013', 'STEM strand', '2009-11-02',
+   '{psa_birth_certificate,form_138,form_137,good_moral,id_photo}', null),
+  ('00000000-0000-4000-8000-000000000002', 'Dela Cruz', 'Juan', null, 'male', '123456789013', '2009-11-02',
    '09181234567', '45 Rizal Ave., Manila', 'Jose Dela Cruz', 'Engineer', 'Maria Dela Cruz', 'Nurse',
-   false, '{psa_birth_certificate,form_138}', null),
-  ('00000000-0000-4000-8000-000000000003', '2025-0003', 'Reyes', 'Ana', 'Cruz', 1, null, null, '2019-07-21',
+   '{psa_birth_certificate,form_138}', null),
+  ('00000000-0000-4000-8000-000000000003', 'Reyes', 'Ana', 'Cruz', 'female', null, '2019-07-21',
    '09191234567', '7 Bonifacio St., Pasig', 'Carlos Reyes', 'Farmer', 'Liza Reyes', 'Vendor',
-   true, '{psa_birth_certificate}', 'Little Stars Learning Center'),
-  ('00000000-0000-4000-8000-000000000004', '2025-0004', 'Garcia', 'Jose', null, 0, null, null, '2020-01-30',
+   '{psa_birth_certificate}', 'Little Stars Learning Center'),
+  ('00000000-0000-4000-8000-000000000004', 'Garcia', 'Jose', null, 'male', null, '2020-01-30',
    null, '3 Luna St., Makati', null, null, 'Ana Garcia', 'Housewife',
-   true, '{}', null);
+   '{}', null);
 
-insert into public.courses (id, code, title, description, units) values
-  ('00000000-0000-4000-9000-000000000001', 'CS101', 'Introduction to Programming', 'Fundamentals of programming using TypeScript.', 3),
-  ('00000000-0000-4000-9000-000000000002', 'CS201', 'Data Structures', 'Lists, trees, graphs, and hashing.', 3),
-  ('00000000-0000-4000-9000-000000000003', 'MATH101', 'Calculus I', 'Limits, derivatives, and integrals.', 4),
-  ('00000000-0000-4000-9000-000000000004', 'IT210', 'Database Systems', 'Relational modeling and SQL with PostgreSQL.', 3);
+-- The foundation migration creates 2026-2027 as the current school year.
+insert into public.sections (id, school_year_id, name, grade, program, room, adviser_name, schedule)
+select v.id::uuid, sy.id, v.name, v.grade, v.program, v.room, v.adviser, v.schedule
+from public.school_years sy
+cross join (values
+  ('00000000-0000-4000-b000-000000000001', 'Hope', 0, 'regular', '103', 'Ms. Lara Diaz', '8:30-11:00 AM'),
+  ('00000000-0000-4000-b000-000000000002', 'St. Clare', 1, 'regular', '101', 'Mrs. Joy Ramos', '7:10-2:30 PM'),
+  ('00000000-0000-4000-b000-000000000003', 'Jerusalem', 8, 'regular', '207', 'Ms. Ella Cruz', '7:10-3:30 PM'),
+  ('00000000-0000-4000-b000-000000000004', 'Philemon', 12, 'regular', '301', 'Mr. Leo Tan', '7:10-3:30 PM'),
+  ('00000000-0000-4000-b000-000000000005', 'St. Brigette', null, 'sned', '104', 'Ms. Ivy Lim', null)
+) as v (id, name, grade, program, room, adviser, schedule)
+where sy.is_current;
 
-insert into public.enrollments (student_id, course_id, term, status, grade) values
-  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-9000-000000000001', '2025-2026 1st Sem', 'completed', 92.50),
-  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-9000-000000000002', '2025-2026 2nd Sem', 'enrolled', null),
-  ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-9000-000000000004', '2025-2026 2nd Sem', 'enrolled', null),
-  ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-9000-000000000001', '2025-2026 2nd Sem', 'enrolled', null),
-  ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-9000-000000000003', '2025-2026 1st Sem', 'dropped', null);
+insert into public.enrollments (
+  student_id, school_year_id, grade, section_id, sned_section_id, strand, registration_number, student_type
+)
+select v.student_id::uuid, sy.id, v.grade, v.section_id::uuid, v.sned_section_id::uuid, v.strand, v.reg, v.student_type
+from public.school_years sy
+cross join (values
+  ('00000000-0000-4000-8000-000000000001', 8, '00000000-0000-4000-b000-000000000003', null, null, '001-2026', 'old'),
+  ('00000000-0000-4000-8000-000000000002', 12, '00000000-0000-4000-b000-000000000004', null, 'stem', '002-2026', 'old'),
+  ('00000000-0000-4000-8000-000000000003', 1, '00000000-0000-4000-b000-000000000002',
+   '00000000-0000-4000-b000-000000000005', null, '003-2026', 'new'),
+  ('00000000-0000-4000-8000-000000000004', 0, '00000000-0000-4000-b000-000000000001', null, null, '004-2026', 'new')
+) as v (student_id, grade, section_id, sned_section_id, strand, reg, student_type)
+where sy.is_current;
 
 -- Local staff login: staff@example.com / password123 (local dev only).
 insert into auth.users (
