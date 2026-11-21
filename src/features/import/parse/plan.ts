@@ -1,0 +1,284 @@
+import { nameKey } from "./normalize";
+import {
+  type Issue,
+  type MasterRow,
+  parseMasterList,
+  parseSectionBlocks,
+  parseSummary,
+  type SectionBlock,
+  type Sheet,
+  type SummaryRow,
+} from "./sheets";
+
+export type PlannedSection = {
+  key: string;
+  name: string;
+  grade: number | null;
+  program: "regular" | "sned";
+  room: string | null;
+  adviser_name: string | null;
+  schedule: string | null;
+};
+
+export type PlannedStudent = MasterRow & {
+  section_key: string | null;
+  sned_section_key: string | null;
+  /** Rows with an error are not imported. */
+  skip: boolean;
+};
+
+export type CountCheck = {
+  label: string;
+  grade: number | null;
+  masterList: number;
+  sectionList: number | null;
+  summary: number | null;
+};
+
+export type ImportPlan = {
+  sheetsFound: { masterList: string | null; sectionList: string | null; summary: string | null };
+  sections: PlannedSection[];
+  students: PlannedStudent[];
+  reconciliation: {
+    counts: CountCheck[];
+    /** Learners on a section list whose name/LRN is not on the master list. */
+    onlyOnSectionList: { section: string; name: string; row: number }[];
+    /** Master-list learners on no section list. */
+    notOnSectionList: { name: string; row: number }[];
+    snedTaggedNotListed: { name: string; row: number }[];
+    snedListedNotTagged: { name: string; row: number }[];
+  };
+};
+
+const sectionKey = (program: string, grade: number | null, name: string) =>
+  `${program}|${program === "sned" ? "" : grade}|${name.toUpperCase().replace(/[^A-Z0-9]/g, "")}`;
+
+const findSheet = (sheets: readonly Sheet[], pattern: RegExp) =>
+  sheets.find((s) => pattern.test(s.sheet)) ?? null;
+
+const displayName = (s: { last_name: string | null; first_name: string | null }) =>
+  `${s.last_name ?? ""}, ${s.first_name ?? ""}`;
+
+function planSections(blocks: SectionBlock[], summary: SummaryRow[]): PlannedSection[] {
+  const sections = new Map<string, PlannedSection>();
+  for (const b of blocks) {
+    const key = sectionKey(b.program, b.grade, b.name);
+    sections.set(key, {
+      key,
+      name: b.name,
+      grade: b.program === "sned" ? null : b.grade,
+      program: b.program,
+      room: b.room,
+      adviser_name: b.adviser_name,
+      schedule: b.schedule,
+    });
+  }
+  // SUMMARY fills gaps (e.g. the SNED block has no adviser) and adds sections with no block.
+  const snedAdvisers = new Map<string, Set<string>>();
+  for (const s of summary) {
+    const key = sectionKey(s.program, s.grade, s.name);
+    const existing = sections.get(key);
+    if (s.program === "sned" && s.adviser_name) {
+      const advisers = snedAdvisers.get(key) ?? new Set();
+      advisers.add(s.adviser_name);
+      snedAdvisers.set(key, advisers);
+    }
+    if (existing) {
+      existing.room ??= s.room;
+      existing.schedule ??= s.schedule;
+      if (s.program === "regular") existing.adviser_name ??= s.adviser_name;
+    } else {
+      sections.set(key, {
+        key,
+        name: s.name,
+        grade: s.program === "sned" ? null : s.grade,
+        program: s.program,
+        room: s.room,
+        adviser_name: s.program === "regular" ? s.adviser_name : null,
+        schedule: s.schedule,
+      });
+    }
+  }
+  for (const [key, advisers] of snedAdvisers) {
+    const section = sections.get(key);
+    if (section && !section.adviser_name) section.adviser_name = [...advisers].join(" / ");
+  }
+  return [...sections.values()];
+}
+
+/** Build everything the import will write, plus the checks the registrar should review. */
+export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPlan {
+  const masterSheet = findSheet(sheets, /master\s*list/i);
+  const sectionSheet = findSheet(sheets, /level.?section/i);
+  const summarySheet = findSheet(sheets, /summary/i);
+
+  const master = masterSheet ? parseMasterList(masterSheet, today.getFullYear()) : [];
+  const blocks = sectionSheet ? parseSectionBlocks(sectionSheet) : [];
+  const summary = summarySheet ? parseSummary(summarySheet) : [];
+  const sections = planSections(blocks, summary);
+
+  // Index section-list members by LRN and by name.
+  type Placement = { block: SectionBlock; member: SectionBlock["members"][number] };
+  const byLrn = new Map<string, Placement[]>();
+  const byName = new Map<string, Placement[]>();
+  for (const block of blocks) {
+    for (const member of block.members) {
+      const placement = { block, member };
+      if (member.lrn) byLrn.set(member.lrn, [...(byLrn.get(member.lrn) ?? []), placement]);
+      const key = nameKey(member.last_name, member.first_name);
+      byName.set(key, [...(byName.get(key) ?? []), placement]);
+    }
+  }
+
+  const seenLrn = new Map<string, number>();
+  const seenReg = new Map<string, number>();
+  const matched = new Set<SectionBlock["members"][number]>();
+
+  const students: PlannedStudent[] = master.map((m) => {
+    const issues: Issue[] = [...m.issues];
+    let { lrn, registration_number } = m;
+
+    if (lrn) {
+      const first = seenLrn.get(lrn);
+      if (first !== undefined) {
+        issues.push({
+          level: "error",
+          message: `Same LRN as row ${first}; fix one of them in the workbook`,
+        });
+      } else seenLrn.set(lrn, m.row);
+    }
+    if (registration_number) {
+      const first = seenReg.get(registration_number);
+      if (first !== undefined) {
+        issues.push({
+          level: "warning",
+          message: `Registration no. ${registration_number} is also on row ${first}; left blank here`,
+        });
+        registration_number = null;
+      } else seenReg.set(registration_number, m.row);
+    }
+
+    // Section lists often omit the LRN (the SNED block always does), so also match by name,
+    // but never onto a list entry that carries a different LRN.
+    const byNameHits =
+      m.last_name && m.first_name ? (byName.get(nameKey(m.last_name, m.first_name)) ?? []) : [];
+    const placements = [
+      ...new Set([
+        ...((lrn && byLrn.get(lrn)) || []),
+        ...byNameHits.filter((p) => !lrn || !p.member.lrn || p.member.lrn === lrn),
+      ]),
+    ];
+    const listedLrn = lrn ? null : placements.find((p) => p.member.lrn)?.member.lrn;
+    if (listedLrn && !seenLrn.has(listedLrn)) {
+      seenLrn.set(listedLrn, m.row);
+      lrn = listedLrn;
+      issues.push({ level: "warning", message: `LRN ${listedLrn} taken from the section list` });
+    }
+    for (const p of placements) matched.add(p.member);
+    const homeroom = placements.find((p) => p.block.program === "regular");
+    const sned = placements.find((p) => p.block.program === "sned");
+
+    let section_key: string | null = null;
+    if (homeroom && homeroom.block.grade === m.grade) {
+      section_key = sectionKey("regular", homeroom.block.grade, homeroom.block.name);
+    } else if (homeroom) {
+      issues.push({
+        level: "warning",
+        message: `Listed under ${homeroom.block.heading} but the master list says another level; no section assigned`,
+      });
+    }
+    const strand = m.strand ?? homeroom?.member.strand ?? null;
+    return {
+      ...m,
+      lrn,
+      registration_number,
+      strand: m.grade !== null && m.grade >= 11 ? strand : null,
+      section_key,
+      sned_section_key: sned ? sectionKey("sned", null, sned.block.name) : null,
+      issues,
+      skip: issues.some((i) => i.level === "error"),
+    };
+  });
+
+  // Reconciliation
+  const counts: CountCheck[] = sections.map((s) => {
+    const block = blocks.find((b) => sectionKey(b.program, b.grade, b.name) === s.key);
+    const summaryRows = summary.filter((r) => sectionKey(r.program, r.grade, r.name) === s.key);
+    const assigned = students.filter(
+      (st) => !st.skip && (s.program === "sned" ? st.sned_section_key : st.section_key) === s.key,
+    );
+    return {
+      label: s.name,
+      grade: s.grade,
+      masterList: assigned.length,
+      sectionList: block ? block.members.length : null,
+      summary:
+        summaryRows.length > 0 ? summaryRows.reduce((sum, r) => sum + r.male + r.female, 0) : null,
+    };
+  });
+
+  const onlyOnSectionList = blocks.flatMap((b) =>
+    b.members
+      .filter((m) => !matched.has(m))
+      .map((m) => ({ section: b.heading, name: displayName(m), row: m.row })),
+  );
+
+  return {
+    sheetsFound: {
+      masterList: masterSheet?.sheet ?? null,
+      sectionList: sectionSheet?.sheet ?? null,
+      summary: summarySheet?.sheet ?? null,
+    },
+    sections,
+    students,
+    reconciliation: {
+      counts,
+      onlyOnSectionList,
+      notOnSectionList: students
+        .filter((s) => !s.skip && !s.section_key && !s.sned_section_key)
+        .map((s) => ({ name: displayName(s), row: s.row })),
+      snedTaggedNotListed: students
+        .filter((s) => s.sned && !s.sned_section_key)
+        .map((s) => ({ name: displayName(s), row: s.row })),
+      snedListedNotTagged: students
+        .filter((s) => !s.sned && s.sned_section_key)
+        .map((s) => ({ name: displayName(s), row: s.row })),
+    },
+  };
+}
+
+/** JSON sent to the import_school_year() database function. */
+export function toImportPayload(plan: ImportPlan) {
+  return {
+    sections: plan.sections,
+    students: plan.students
+      .filter((s) => !s.skip)
+      .map((s) => ({
+        row: s.row,
+        last_name: s.last_name,
+        first_name: s.first_name,
+        middle_name: s.middle_name,
+        sex: s.sex,
+        lrn: s.lrn,
+        date_of_birth: s.date_of_birth,
+        contact_number: s.contact_number,
+        address: s.address,
+        father_name: s.father_name,
+        father_occupation: s.father_occupation,
+        mother_name: s.mother_name,
+        mother_occupation: s.mother_occupation,
+        previous_school: s.previous_school,
+        enrollment: {
+          grade: s.grade,
+          section_key: s.section_key,
+          sned_section_key: s.sned_section_key,
+          strand: s.strand,
+          registration_number: s.registration_number,
+          student_type: s.student_type,
+          status: s.cancelled_on ? "cancelled" : "enrolled",
+          cancelled_on: s.cancelled_on,
+          remarks: s.remarks,
+        },
+      })),
+  };
+}

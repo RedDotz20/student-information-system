@@ -197,7 +197,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_staff":
+            "import_school_year":
+{ Args: { "p_payload": Json,"p_school_year_id": string }; Returns: Json
+                           },
+"is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "set_current_school_year":

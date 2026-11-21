@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedImportRouteImport } from './routes/_authed/import'
 import { Route as AuthedSchoolYearsRouteImport } from './routes/_authed/school-years'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedEnrollmentsIndexRouteImport } from './routes/_authed/enrollments/index'
@@ -51,6 +52,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedImportRoute = AuthedImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedSchoolYearsRoute = AuthedSchoolYearsRouteImport.update({
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/import': typeof AuthedImportRoute
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
   '/sections/$sectionId': typeof AuthedSectionsSectionIdRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/import': typeof AuthedImportRoute
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
   '/': typeof AuthedIndexRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authed/import': typeof AuthedImportRoute
   '/_authed/school-years': typeof AuthedSchoolYearsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/': typeof AuthedIndexRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/reset-password'
+    | '/import'
     | '/school-years'
     | '/settings'
     | '/sections/$sectionId'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/reset-password'
+    | '/import'
     | '/school-years'
     | '/settings'
     | '/'
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/reset-password'
+    | '/_authed/import'
     | '/_authed/school-years'
     | '/_authed/settings'
     | '/_authed/'
@@ -242,6 +254,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/import': {
+      id: '/_authed/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AuthedImportRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/school-years': {
       id: '/_authed/school-years'
       path: '/school-years'
@@ -302,6 +321,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedImportRoute: typeof AuthedImportRoute
   AuthedSchoolYearsRoute: typeof AuthedSchoolYearsRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
@@ -314,6 +334,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedImportRoute: AuthedImportRoute,
   AuthedSchoolYearsRoute: AuthedSchoolYearsRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedIndexRoute: AuthedIndexRoute,

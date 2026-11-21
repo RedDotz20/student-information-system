@@ -127,7 +127,7 @@ src/
     reset-password.tsx    # invite / reset links land here to set a password
     no-access.tsx         # signed in but not staff
     _authed.tsx           # pathless layout: requires a session and staff membership
-    _authed/              # dashboard, students, enrollments, sections, school years, settings
+    _authed/              # dashboard, students, enrollments, sections, import, school years, settings
   features/<domain>/
     schema.ts             # Zod schemas (form validation)
     api.ts                # typed Supabase calls
