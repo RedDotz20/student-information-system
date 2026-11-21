@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "courses": {
+            "audit_log": {
+                  Row: {
+                    "action": string,"actor": string | null,"at": string,"id": number,"new_data": Json | null,"old_data": Json | null,"row_id": string | null,"table_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor"?: string | null,"at"?: string,"id"?: never,"new_data"?: Json | null,"old_data"?: Json | null,"row_id"?: string | null,"table_name": string
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string | null,"at"?: string,"id"?: never,"new_data"?: Json | null,"old_data"?: Json | null,"row_id"?: string | null,"table_name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"courses": {
                   Row: {
                     "code": string,"created_at": string,"description": string | null,"id": string,"title": string,"units": number,"updated_at": string
                   }
@@ -63,6 +77,34 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"school_profile": {
+                  Row: {
+                    "address": string | null,"emails": string | null,"id": boolean,"name": string,"phones": string | null,"prepared_by": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"emails"?: string | null,"id"?: boolean,"name"?: string,"phones"?: string | null,"prepared_by"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"emails"?: string | null,"id"?: boolean,"name"?: string,"phones"?: string | null,"prepared_by"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"school_years": {
+                  Row: {
+                    "created_at": string,"end_date": string | null,"id": string,"is_current": boolean,"name": string,"start_date": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"end_date"?: string | null,"id"?: string,"is_current"?: boolean,"name": string,"start_date"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"end_date"?: string | null,"id"?: string,"is_current"?: boolean,"name"?: string,"start_date"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"staff": {
                   Row: {
                     "created_at": string,"user_id": string
@@ -99,6 +141,9 @@ isOneToOne: false
           Functions: {
             "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"set_current_school_year":
+{ Args: { "p_id": string }; Returns: undefined
                            }
           }
           Enums: {

@@ -1,0 +1,54 @@
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { auditKeys } from "@/features/audit/queries";
+import {
+  createSchoolYear,
+  getCurrentSchoolYear,
+  listSchoolYears,
+  setCurrentSchoolYear,
+} from "./api";
+
+export const schoolYearKeys = {
+  all: ["school-years"] as const,
+  list: () => [...schoolYearKeys.all, "list"] as const,
+  current: () => [...schoolYearKeys.all, "current"] as const,
+};
+
+export const schoolYearsQueryOptions = () =>
+  queryOptions({ queryKey: schoolYearKeys.list(), queryFn: listSchoolYears });
+
+export const currentSchoolYearQueryOptions = () =>
+  queryOptions({ queryKey: schoolYearKeys.current(), queryFn: getCurrentSchoolYear });
+
+function useInvalidate() {
+  const queryClient = useQueryClient();
+  return () => {
+    // The current year scopes most other screens, so refresh everything.
+    void queryClient.invalidateQueries({ queryKey: schoolYearKeys.all });
+    void queryClient.invalidateQueries({ queryKey: auditKeys.all });
+  };
+}
+
+export function useCreateSchoolYear() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: createSchoolYear,
+    onSuccess: () => {
+      invalidate();
+      toast.success("School year added");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useSetCurrentSchoolYear() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setCurrentSchoolYear,
+    onSuccess: () => {
+      void queryClient.invalidateQueries();
+      toast.success("Current school year changed");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}

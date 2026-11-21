@@ -23,6 +23,8 @@ const navItems = [
   { to: "/students", label: "Students", exact: false },
   { to: "/courses", label: "Courses", exact: false },
   { to: "/enrollments", label: "Enrollments", exact: false },
+  { to: "/school-years", label: "School years", exact: false },
+  { to: "/settings", label: "Settings", exact: false },
 ] as const;
 
 function AuthedLayout() {

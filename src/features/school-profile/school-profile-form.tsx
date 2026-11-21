@@ -1,0 +1,64 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { FormField } from "@/components/form-field";
+import { Button } from "@/components/ui/button";
+import { FieldGroup } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import type { SchoolProfile } from "./api";
+import { type SchoolProfileFormValues, schoolProfileFormSchema } from "./schema";
+
+type SchoolProfileFormProps = {
+  profile: SchoolProfile;
+  onSubmit: (values: SchoolProfileFormValues) => Promise<unknown>;
+};
+
+export function SchoolProfileForm({ profile, onSubmit }: SchoolProfileFormProps) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<SchoolProfileFormValues>({
+    resolver: zodResolver(schoolProfileFormSchema),
+    defaultValues: {
+      name: profile.name,
+      address: profile.address ?? "",
+      phones: profile.phones ?? "",
+      emails: profile.emails ?? "",
+      prepared_by: profile.prepared_by ?? "",
+    },
+  });
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup>
+        <FormField id="name" label="School name" error={errors.name}>
+          <Input {...register("name")} />
+        </FormField>
+        <FormField id="address" label="Address" error={errors.address}>
+          <Input {...register("address")} />
+        </FormField>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id="phones" label="Telephone numbers" error={errors.phones}>
+            <Input {...register("phones")} />
+          </FormField>
+          <FormField id="emails" label="Email addresses" error={errors.emails}>
+            <Input {...register("emails")} />
+          </FormField>
+        </div>
+        <FormField
+          id="prepared_by"
+          label="Prepared by"
+          description="Printed at the bottom of reports."
+          error={errors.prepared_by}
+        >
+          <Input {...register("prepared_by")} />
+        </FormField>
+        <div>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving…" : "Save profile"}
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
