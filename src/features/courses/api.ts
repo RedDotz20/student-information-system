@@ -16,7 +16,7 @@ export async function getCourse(id: string) {
   return unwrapMaybe(
     await supabase
       .from("courses")
-      .select("*, enrollments(*, student:students(id, student_number, first_name, last_name))")
+      .select("*, enrollments(*, student:students(id, registration_number, first_name, last_name))")
       .eq("id", id)
       .maybeSingle(),
   );

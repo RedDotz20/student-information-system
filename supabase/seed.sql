@@ -1,10 +1,22 @@
 -- Sample data loaded by `supabase db reset` (local only; never pushed to production)
 
-insert into public.students (id, student_number, first_name, last_name, email, date_of_birth, program, year_level) values
-  ('00000000-0000-4000-8000-000000000001', '2024-0001', 'Maria', 'Santos', 'maria.santos@example.edu', '2005-03-14', 'BS Computer Science', 2),
-  ('00000000-0000-4000-8000-000000000002', '2024-0002', 'Juan', 'Dela Cruz', 'juan.delacruz@example.edu', '2004-11-02', 'BS Information Technology', 3),
-  ('00000000-0000-4000-8000-000000000003', '2025-0003', 'Ana', 'Reyes', 'ana.reyes@example.edu', '2006-07-21', 'BS Computer Science', 1),
-  ('00000000-0000-4000-8000-000000000004', '2023-0004', 'Jose', 'Garcia', 'jose.garcia@example.edu', '2003-01-30', 'BS Mathematics', 4);
+insert into public.students (
+  id, registration_number, last_name, first_name, middle_name, grade, lrn, remarks, date_of_birth,
+  contact_number, address, father_name, father_occupation, mother_name, mother_occupation,
+  is_new, submitted_documents, previous_school
+) values
+  ('00000000-0000-4000-8000-000000000001', '2024-0001', 'Santos', 'Maria', 'Lopez', 8, '123456789012', null, '2012-03-14',
+   '09171234567', '12 Mabini St., Quezon City', 'Pedro Santos', 'Driver', 'Rosa Santos', 'Teacher',
+   false, '{psa_birth_certificate,form_138,form_137,good_moral,id_photo}', null),
+  ('00000000-0000-4000-8000-000000000002', '2024-0002', 'Dela Cruz', 'Juan', null, 11, '123456789013', 'STEM strand', '2009-11-02',
+   '09181234567', '45 Rizal Ave., Manila', 'Jose Dela Cruz', 'Engineer', 'Maria Dela Cruz', 'Nurse',
+   false, '{psa_birth_certificate,form_138}', null),
+  ('00000000-0000-4000-8000-000000000003', '2025-0003', 'Reyes', 'Ana', 'Cruz', 1, null, null, '2019-07-21',
+   '09191234567', '7 Bonifacio St., Pasig', 'Carlos Reyes', 'Farmer', 'Liza Reyes', 'Vendor',
+   true, '{psa_birth_certificate}', 'Little Stars Learning Center'),
+  ('00000000-0000-4000-8000-000000000004', '2025-0004', 'Garcia', 'Jose', null, 0, null, null, '2020-01-30',
+   null, '3 Luna St., Makati', null, null, 'Ana Garcia', 'Housewife',
+   true, '{}', null);
 
 insert into public.courses (id, code, title, description, units) values
   ('00000000-0000-4000-9000-000000000001', 'CS101', 'Introduction to Programming', 'Fundamentals of programming using TypeScript.', 3),

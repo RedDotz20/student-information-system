@@ -14,11 +14,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/features/enrollments/status-badge";
+import { toFormValues } from "@/features/students/api";
 import {
   studentQueryOptions,
   useDeleteStudent,
   useUpdateStudent,
 } from "@/features/students/queries";
+import { gradeLabel } from "@/features/students/schema";
 import { StudentForm } from "@/features/students/student-form";
 
 export const Route = createFileRoute("/_authed/students/$studentId")({
@@ -45,7 +47,7 @@ function StudentDetailPage() {
     <>
       <PageHeader
         title={`${student.first_name} ${student.last_name}`}
-        description={`${student.student_number} · ${student.program} · Year ${student.year_level}`}
+        description={`${student.registration_number} · ${student.level} · ${gradeLabel(student.grade)}`}
         actions={
           <ConfirmDelete
             title="Delete student?"
@@ -73,7 +75,7 @@ function StudentDetailPage() {
             <StudentForm
               key={details.updated_at}
               submitLabel="Save changes"
-              defaultValues={{ ...details, date_of_birth: details.date_of_birth ?? "" }}
+              defaultValues={toFormValues(details)}
               onSubmit={(values) => updateStudent.mutateAsync(values).catch(() => undefined)}
             />
           </CardContent>

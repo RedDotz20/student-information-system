@@ -5,7 +5,7 @@ import type { EnrollmentFormValues } from "./schema";
 const toRow = (values: EnrollmentFormValues) => ({ ...values, grade: values.grade ?? null });
 
 const enrollmentSelect =
-  "*, student:students(id, student_number, first_name, last_name), course:courses(id, code, title)";
+  "*, student:students(id, registration_number, first_name, last_name), course:courses(id, code, title)";
 
 export async function listEnrollments() {
   return unwrap(

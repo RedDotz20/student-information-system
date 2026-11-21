@@ -76,7 +76,7 @@ export function EnrollmentForm({
                 <SelectContent>
                   {students.data?.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.student_number} — {s.last_name}, {s.first_name}
+                      {s.registration_number} — {s.last_name}, {s.first_name}
                     </SelectItem>
                   ))}
                 </SelectContent>

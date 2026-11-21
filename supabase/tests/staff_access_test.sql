@@ -9,8 +9,8 @@ insert into auth.users (id, email) values
   ('22222222-2222-4222-8222-222222222222', 'outsider@test.local');
 insert into public.staff (user_id) values ('11111111-1111-4111-8111-111111111111');
 
-insert into public.students (id, student_number, first_name, last_name, email, program, year_level)
-values ('33333333-3333-4333-8333-333333333333', 'T-0001', 'Test', 'Student', 't@test.local', 'BSCS', 1);
+insert into public.students (id, registration_number, first_name, last_name, date_of_birth, grade)
+values ('33333333-3333-4333-8333-333333333333', 'T-0001', 'Test', 'Student', '2015-01-01', 4);
 insert into public.courses (id, code, title, units)
 values ('44444444-4444-4444-8444-444444444444', 'T101', 'Test Course', 3);
 insert into public.enrollments (student_id, course_id, term)

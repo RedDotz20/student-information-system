@@ -17,6 +17,40 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { studentsQueryOptions, useDeleteStudent } from "@/features/students/queries";
+import {
+  ageFrom,
+  documentsToSubmit,
+  gradeLabel,
+  studentDocuments,
+} from "@/features/students/schema";
+
+const columns = [
+  "Surname",
+  "First name",
+  "Middle name",
+  "Level",
+  "Grade",
+  "LRN",
+  "Remarks",
+  "Registration no.",
+  "Date of birth",
+  "Age",
+  "Contact no.",
+  "Address",
+  "Father's name",
+  "Father's occupation",
+  "Mother's name",
+  "Mother's occupation",
+  "New/Old",
+  "Submitted documents",
+  "Need to submit",
+  "Previous school",
+];
+
+function documentLabels(docs: readonly string[]) {
+  const labels = docs.map((doc) => studentDocuments[doc as keyof typeof studentDocuments] ?? doc);
+  return labels.length > 0 ? labels.join(", ") : "—";
+}
 
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
@@ -35,6 +69,7 @@ function StudentsPage() {
   const { data: students } = useSuspenseQuery(studentsQueryOptions(q));
   const deleteStudent = useDeleteStudent();
   const [term, setTerm] = useState(q);
+  const today = new Date();
 
   // Debounce typing into the URL so the search is shareable and back-button friendly.
   useEffect(() => {
@@ -61,7 +96,7 @@ function StudentsPage() {
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search name, number, or email…"
+          placeholder="Search name, registration no., or LRN…"
           className="pl-8"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
@@ -71,37 +106,57 @@ function StudentsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Student #</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead className="hidden md:table-cell">Email</TableHead>
-              <TableHead className="hidden sm:table-cell">Program</TableHead>
-              <TableHead>Year</TableHead>
+              {columns.map((column) => (
+                <TableHead key={column}>{column}</TableHead>
+              ))}
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {students.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell
+                  colSpan={columns.length + 1}
+                  className="py-10 text-center text-muted-foreground"
+                >
                   No students found.
                 </TableCell>
               </TableRow>
             )}
             {students.map((s) => (
               <TableRow key={s.id}>
-                <TableCell className="font-mono text-xs">{s.student_number}</TableCell>
                 <TableCell>
                   <Link
                     to="/students/$studentId"
                     params={{ studentId: s.id }}
                     className="font-medium hover:underline"
                   >
-                    {s.last_name}, {s.first_name}
+                    {s.last_name}
                   </Link>
                 </TableCell>
-                <TableCell className="hidden md:table-cell">{s.email}</TableCell>
-                <TableCell className="hidden sm:table-cell">{s.program}</TableCell>
-                <TableCell>{s.year_level}</TableCell>
+                <TableCell>{s.first_name}</TableCell>
+                <TableCell>{s.middle_name ?? "—"}</TableCell>
+                <TableCell>{s.level}</TableCell>
+                <TableCell>{gradeLabel(s.grade)}</TableCell>
+                <TableCell className="font-mono text-xs">{s.lrn ?? "—"}</TableCell>
+                <TableCell className="min-w-48 whitespace-normal">{s.remarks ?? "—"}</TableCell>
+                <TableCell className="font-mono text-xs">{s.registration_number}</TableCell>
+                <TableCell>{s.date_of_birth}</TableCell>
+                <TableCell className="tabular-nums">{ageFrom(s.date_of_birth, today)}</TableCell>
+                <TableCell>{s.contact_number ?? "—"}</TableCell>
+                <TableCell className="min-w-48 whitespace-normal">{s.address ?? "—"}</TableCell>
+                <TableCell>{s.father_name ?? "—"}</TableCell>
+                <TableCell>{s.father_occupation ?? "—"}</TableCell>
+                <TableCell>{s.mother_name ?? "—"}</TableCell>
+                <TableCell>{s.mother_occupation ?? "—"}</TableCell>
+                <TableCell>{s.is_new ? "New" : "Old"}</TableCell>
+                <TableCell className="min-w-48 whitespace-normal">
+                  {documentLabels(s.submitted_documents)}
+                </TableCell>
+                <TableCell className="min-w-48 whitespace-normal">
+                  {documentLabels(documentsToSubmit(s.submitted_documents))}
+                </TableCell>
+                <TableCell>{s.previous_school ?? "—"}</TableCell>
                 <TableCell>
                   <ConfirmDelete
                     title="Delete student?"

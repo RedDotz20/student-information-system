@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"students": {
                   Row: {
-                    "created_at": string,"date_of_birth": string | null,"email": string,"first_name": string,"id": string,"last_name": string,"program": string,"student_number": string,"updated_at": string,"year_level": number
+                    "address": string | null,"contact_number": string | null,"created_at": string,"date_of_birth": string,"father_name": string | null,"father_occupation": string | null,"first_name": string,"grade": number,"id": string,"is_new": boolean,"last_name": string,"level": string | null,"lrn": string | null,"middle_name": string | null,"mother_name": string | null,"mother_occupation": string | null,"previous_school": string | null,"registration_number": string,"remarks": string | null,"submitted_documents": (string)[],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date_of_birth"?: string | null,"email": string,"first_name": string,"id"?: string,"last_name": string,"program": string,"student_number": string,"updated_at"?: string,"year_level": number
+                    "address"?: string | null,"contact_number"?: string | null,"created_at"?: string,"date_of_birth": string,"father_name"?: string | null,"father_occupation"?: string | null,"first_name": string,"grade": number,"id"?: string,"is_new"?: boolean,"last_name": string,"level"?: never,"lrn"?: string | null,"middle_name"?: string | null,"mother_name"?: string | null,"mother_occupation"?: string | null,"previous_school"?: string | null,"registration_number": string,"remarks"?: string | null,"submitted_documents"?: (string)[],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"date_of_birth"?: string | null,"email"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"program"?: string,"student_number"?: string,"updated_at"?: string,"year_level"?: number
+                    "address"?: string | null,"contact_number"?: string | null,"created_at"?: string,"date_of_birth"?: string,"father_name"?: string | null,"father_occupation"?: string | null,"first_name"?: string,"grade"?: number,"id"?: string,"is_new"?: boolean,"last_name"?: string,"level"?: never,"lrn"?: string | null,"middle_name"?: string | null,"mother_name"?: string | null,"mother_occupation"?: string | null,"previous_school"?: string | null,"registration_number"?: string,"remarks"?: string | null,"submitted_documents"?: (string)[],"updated_at"?: string
                   }
                   Relationships: [
                     
