@@ -66,6 +66,7 @@ describe("studentFormSchema", () => {
     first_name: "Maria",
     middle_name: "",
     grade: 0,
+    section: "",
     date_of_birth: "2020-01-30",
     contact_number: "",
     address: "",

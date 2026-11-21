@@ -66,6 +66,7 @@ export const studentFormSchema = z.object({
     .int()
     .min(0, "Select a grade")
     .max(12, "Select a grade"),
+  section: optionalText,
   date_of_birth: z.iso.date("Enter a valid date"),
   contact_number: z.union([
     z

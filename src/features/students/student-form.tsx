@@ -31,6 +31,7 @@ const emptyValues: DefaultValues<StudentFormValues> = {
   last_name: "",
   first_name: "",
   middle_name: "",
+  section: "",
   date_of_birth: "",
   contact_number: "",
   address: "",
@@ -117,6 +118,9 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
                   </Select>
                 )}
               />
+            </FormField>
+            <FormField id="section" label="Section (optional)" error={errors.section}>
+              <Input {...register("section")} />
             </FormField>
             <FormField
               id="previous_school"

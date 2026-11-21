@@ -7,6 +7,7 @@ export type Student = Tables<"students">;
 const nullableKeys = [
   "lrn",
   "middle_name",
+  "section",
   "contact_number",
   "address",
   "father_name",
@@ -32,6 +33,7 @@ export function toFormValues(s: Student): StudentFormValues {
     first_name: s.first_name,
     middle_name: s.middle_name ?? "",
     grade: s.grade,
+    section: s.section ?? "",
     date_of_birth: s.date_of_birth,
     contact_number: s.contact_number ?? "",
     address: s.address ?? "",

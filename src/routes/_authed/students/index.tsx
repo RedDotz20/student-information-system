@@ -30,6 +30,7 @@ const columns = [
   "Middle name",
   "Level",
   "Grade",
+  "Section",
   "LRN",
   "Remarks",
   "Registration no.",
@@ -138,6 +139,7 @@ function StudentsPage() {
                 <TableCell>{s.middle_name ?? "—"}</TableCell>
                 <TableCell>{s.level}</TableCell>
                 <TableCell>{gradeLabel(s.grade)}</TableCell>
+                <TableCell>{s.section ?? "—"}</TableCell>
                 <TableCell className="font-mono text-xs">{s.lrn ?? "—"}</TableCell>
                 <TableCell className="min-w-48 whitespace-normal">{s.remarks ?? "—"}</TableCell>
                 <TableCell className="font-mono text-xs">{s.registration_number}</TableCell>
