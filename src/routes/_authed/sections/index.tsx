@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { z } from "zod";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { type Column, DataTable } from "@/components/data-table/data-table";
+import { exportList } from "@/components/data-table/export-list";
 import { defaultPageSize, listSearchSchema, parseSort } from "@/components/data-table/list-params";
 import {
   FilterSelect,
@@ -24,8 +25,10 @@ import {
 } from "@/components/ui/dialog";
 import { personnelQueryOptions } from "@/features/personnel/queries";
 import { adviserOptions } from "@/features/personnel/schema";
+import { ExportButton } from "@/features/reports/export-button";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import {
+  listSectionsPage,
   type SectionListParams,
   type SectionListRow,
   sectionSortKeys,
@@ -76,6 +79,7 @@ const columns: Column<SectionListRow>[] = [
   {
     id: "grade",
     header: "Grade",
+    exportValue: (s) => (s.grade === null ? "SNED" : gradeLabel(s.grade)),
     sortKey: "grade",
     className: "whitespace-nowrap",
     cell: (s) => (s.grade === null ? "SNED" : gradeLabel(s.grade)),
@@ -83,6 +87,7 @@ const columns: Column<SectionListRow>[] = [
   {
     id: "name",
     header: "Section",
+    exportValue: (s) => s.name,
     sortKey: "name",
     pinned: true,
     cell: (s) => (
@@ -98,21 +103,42 @@ const columns: Column<SectionListRow>[] = [
   {
     id: "adviser",
     header: "Adviser",
+    exportValue: (s) => s.adviser_name,
     sortKey: "adviser_name",
     cell: (s) => s.adviser_name ?? "—",
   },
-  { id: "room", header: "Room", sortKey: "room", cell: (s) => s.room ?? "—" },
+  {
+    id: "room",
+    header: "Room",
+    exportValue: (s) => s.room,
+    sortKey: "room",
+    cell: (s) => s.room ?? "—",
+  },
   {
     id: "schedule",
     header: "Time",
+    exportValue: (s) => s.schedule,
     className: "whitespace-nowrap",
     cell: (s) => s.schedule ?? "—",
   },
-  { id: "male", header: "Male", align: "right", cell: (s) => counts(s).male },
-  { id: "female", header: "Female", align: "right", cell: (s) => counts(s).female },
+  {
+    id: "male",
+    header: "Male",
+    exportValue: (s) => counts(s).male,
+    align: "right",
+    cell: (s) => counts(s).male,
+  },
+  {
+    id: "female",
+    header: "Female",
+    exportValue: (s) => counts(s).female,
+    align: "right",
+    cell: (s) => counts(s).female,
+  },
   {
     id: "total",
     header: "Total",
+    exportValue: (s) => counts(s).total,
     align: "right",
     cell: (s) => <span className="font-medium">{counts(s).total}</span>,
   },
@@ -153,31 +179,44 @@ function SectionsPage() {
         title="Sections"
         description={`School year ${year.name} · ${data.total}${filtered ? " matching" : ""} section${data.total === 1 ? "" : "s"}. Head counts include enrolled and for-confirmation learners.`}
         actions={
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus />
-                New section
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>New section</DialogTitle>
-                <DialogDescription>For school year {year.name}.</DialogDescription>
-              </DialogHeader>
-              <SectionForm
-                defaultValues={emptySection}
-                advisers={adviserOptions(personnel)}
-                submitLabel="Create section"
-                onSubmit={(values) =>
-                  createSection
-                    .mutateAsync(values)
-                    .then(() => setOpen(false))
-                    .catch(() => undefined)
-                }
-              />
-            </DialogContent>
-          </Dialog>
+          <>
+            <ExportButton
+              disabled={data.total === 0}
+              onExport={() =>
+                exportList(
+                  `sections-${year.name}.xlsx`,
+                  `Sections ${year.name}`,
+                  columns,
+                  (page, size) => listSectionsPage(year.id, { ...params, page, size }),
+                )
+              }
+            />
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus />
+                  New section
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>New section</DialogTitle>
+                  <DialogDescription>For school year {year.name}.</DialogDescription>
+                </DialogHeader>
+                <SectionForm
+                  defaultValues={emptySection}
+                  advisers={adviserOptions(personnel)}
+                  submitLabel="Create section"
+                  onSubmit={(values) =>
+                    createSection
+                      .mutateAsync(values)
+                      .then(() => setOpen(false))
+                      .catch(() => undefined)
+                  }
+                />
+              </DialogContent>
+            </Dialog>
+          </>
         }
       />
       <DataTable

@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { z } from "zod";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { type Column, DataTable } from "@/components/data-table/data-table";
+import { exportList } from "@/components/data-table/export-list";
 import { defaultPageSize, listSearchSchema, parseSort } from "@/components/data-table/list-params";
 import {
   FilterSelect,
@@ -17,8 +18,11 @@ import { Button } from "@/components/ui/button";
 import { documentLabel } from "@/features/documents/schema";
 import { enrollmentStatuses, studentTypes } from "@/features/enrollments/schema";
 import { StatusBadge } from "@/features/enrollments/status-badge";
+import { excelDate } from "@/features/reports/export";
+import { ExportButton } from "@/features/reports/export-button";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import {
+  listStudentsPage,
   type StudentListParams,
   type StudentListRow,
   studentSortKeys,
@@ -77,6 +81,7 @@ function columns(today: Date): Column<StudentListRow>[] {
     {
       id: "last_name",
       header: "Surname",
+      exportValue: (s) => s.last_name,
       sortKey: "last_name",
       pinned: true,
       cell: (s) => (
@@ -92,36 +97,59 @@ function columns(today: Date): Column<StudentListRow>[] {
     {
       id: "first_name",
       header: "First name",
+      exportValue: (s) => s.first_name,
       sortKey: "first_name",
       pinned: true,
       cell: (s) => s.first_name,
     },
-    { id: "middle_name", header: "Middle name", cell: (s) => dash(s.middle_name) },
+    {
+      id: "middle_name",
+      header: "Middle name",
+      exportValue: (s) => s.middle_name,
+      cell: (s) => dash(s.middle_name),
+    },
     {
       id: "sex",
       header: "Sex",
+      exportValue: (s) => (s.sex ? (sexes[s.sex as keyof typeof sexes] ?? s.sex) : null),
       sortKey: "sex",
       cell: (s) => (s.sex ? sexes[s.sex as keyof typeof sexes] : "—"),
     },
     {
       id: "lrn",
       header: "LRN",
+      exportValue: (s) => s.lrn,
       sortKey: "lrn",
       cell: (s) => <span className="font-mono text-xs">{dash(s.lrn)}</span>,
     },
     {
       id: "grade",
       header: "Grade",
+      exportValue: (s) => {
+        const e = enrollmentOf(s);
+        return e ? gradeLabel(e.grade) : null;
+      },
       className: "whitespace-nowrap",
       cell: (s) => {
         const e = enrollmentOf(s);
         return e ? gradeLabel(e.grade) : "—";
       },
     },
-    { id: "section", header: "Section", cell: (s) => enrollmentOf(s)?.section?.name ?? "—" },
+    {
+      id: "section",
+      header: "Section",
+      exportValue: (s) => enrollmentOf(s)?.section?.name ?? null,
+      cell: (s) => enrollmentOf(s)?.section?.name ?? "—",
+    },
     {
       id: "status",
       header: "Status",
+      exportValue: (s) => {
+        const e = enrollmentOf(s);
+        return e
+          ? (enrollmentStatuses[e.status as keyof typeof enrollmentStatuses] ?? e.status)
+          : "Not enrolled";
+      },
       cell: (s) => {
         const e = enrollmentOf(s);
         return e ? (
@@ -134,6 +162,12 @@ function columns(today: Date): Column<StudentListRow>[] {
     {
       id: "student_type",
       header: "New/Old",
+      exportValue: (s) => {
+        const e = enrollmentOf(s);
+        return e
+          ? (studentTypes[e.student_type as keyof typeof studentTypes] ?? e.student_type)
+          : null;
+      },
       cell: (s) => {
         const e = enrollmentOf(s);
         return e
@@ -144,6 +178,7 @@ function columns(today: Date): Column<StudentListRow>[] {
     {
       id: "registration_number",
       header: "Registration no.",
+      exportValue: (s) => enrollmentOf(s)?.registration_number ?? null,
       defaultHidden: true,
       cell: (s) => (
         <span className="font-mono text-xs">{enrollmentOf(s)?.registration_number ?? "—"}</span>
@@ -152,20 +187,29 @@ function columns(today: Date): Column<StudentListRow>[] {
     {
       id: "date_of_birth",
       header: "Date of birth",
+      exportValue: (s) => excelDate(s.date_of_birth),
       sortKey: "date_of_birth",
       className: "whitespace-nowrap",
       cell: (s) => s.date_of_birth,
     },
-    { id: "age", header: "Age", align: "right", cell: (s) => ageFrom(s.date_of_birth, today) },
+    {
+      id: "age",
+      header: "Age",
+      exportValue: (s) => ageFrom(s.date_of_birth, today),
+      align: "right",
+      cell: (s) => ageFrom(s.date_of_birth, today),
+    },
     {
       id: "contact_number",
       header: "Contact no.",
+      exportValue: (s) => s.contact_number,
       defaultHidden: true,
       cell: (s) => dash(s.contact_number),
     },
     {
       id: "address",
       header: "Address",
+      exportValue: (s) => s.address,
       defaultHidden: true,
       className: "min-w-48 whitespace-normal",
       cell: (s) => dash(s.address),
@@ -173,30 +217,39 @@ function columns(today: Date): Column<StudentListRow>[] {
     {
       id: "father_name",
       header: "Father's name",
+      exportValue: (s) => s.father_name,
       defaultHidden: true,
       cell: (s) => dash(s.father_name),
     },
     {
       id: "father_occupation",
       header: "Father's occupation",
+      exportValue: (s) => s.father_occupation,
       defaultHidden: true,
       cell: (s) => dash(s.father_occupation),
     },
     {
       id: "mother_name",
       header: "Mother's name",
+      exportValue: (s) => s.mother_name,
       defaultHidden: true,
       cell: (s) => dash(s.mother_name),
     },
     {
       id: "mother_occupation",
       header: "Mother's occupation",
+      exportValue: (s) => s.mother_occupation,
       defaultHidden: true,
       cell: (s) => dash(s.mother_occupation),
     },
     {
       id: "documents",
       header: "Documents to submit",
+      exportValue: (s) =>
+        s.student_documents
+          .filter((d) => d.status === "missing")
+          .map(documentLabel)
+          .join(", ") || null,
       defaultHidden: true,
       className: "min-w-48 whitespace-normal",
       cell: (s) =>
@@ -208,12 +261,14 @@ function columns(today: Date): Column<StudentListRow>[] {
     {
       id: "previous_school",
       header: "Previous school",
+      exportValue: (s) => s.previous_school,
       defaultHidden: true,
       cell: (s) => dash(s.previous_school),
     },
     {
       id: "remarks",
       header: "Remarks",
+      exportValue: (s) => s.remarks,
       defaultHidden: true,
       className: "min-w-48 whitespace-normal",
       cell: (s) => dash(s.remarks),
@@ -228,6 +283,7 @@ function StudentsPage() {
   const { data: year } = useSuspenseQuery(currentSchoolYearQueryOptions());
   const { data } = useSuspenseQuery(studentsPageQueryOptions(year.id, params));
   const deleteStudents = useDeleteStudents();
+  const tableColumns = columns(new Date());
 
   // Any filter change goes back to page 1.
   const setFilters = useCallback(
@@ -254,18 +310,31 @@ function StudentsPage() {
         title="Students"
         description={`${data.total.toLocaleString()}${filtered ? " matching" : ""} student${data.total === 1 ? "" : "s"}. Enrollment details are for school year ${year.name}.`}
         actions={
-          <Button asChild>
-            <Link to="/students/new">
-              <Plus />
-              New student
-            </Link>
-          </Button>
+          <>
+            <ExportButton
+              disabled={data.total === 0}
+              onExport={() =>
+                exportList(
+                  `students-${year.name}.xlsx`,
+                  `Students ${year.name}`,
+                  tableColumns,
+                  (page, size) => listStudentsPage(year.id, { ...params, page, size }),
+                )
+              }
+            />
+            <Button asChild>
+              <Link to="/students/new">
+                <Plus />
+                New student
+              </Link>
+            </Button>
+          </>
         }
       />
       <DataTable
         label="Students"
         storageKey="students"
-        columns={columns(new Date())}
+        columns={tableColumns}
         rows={data.rows}
         total={data.total}
         rowId={(s) => s.id}

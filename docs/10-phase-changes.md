@@ -175,7 +175,7 @@ UI had switched over.
 - **Tests:** `contract_legacy_test.sql`.
 - **This cannot be undone.** On a hosted database, take a backup before `pnpm db:push`. See [Deployment](./08-deployment-strategy.md#rollback).
 
-## Phase 9 — Sidebar and server-side tables (uncommitted)
+## Phase 9 — Sidebar and server-side tables
 
 **Why:** the top navbar ran out of room at ten sections, and the list pages loaded every row into
 the browser before filtering. Large schools need the database to do the searching and paging.
@@ -196,7 +196,12 @@ the browser before filtering. Large schools need the database to do the searchin
 - **Paging:** 10 rows per page by default; 10, 25, 50 or 100 to choose from.
 - **Bulk actions:** delete students; set status or remove enrollments; set status or delete
   personnel; delete sections. Selection clears when the search or filters change.
-- **Tests:** `list-params.test.ts` (URL params, sort parsing, paging, search filters).
+- **Export:** each list has "Export .xlsx". It fetches every row matching the current search and
+  filters from the server in 1000-row batches (not just the visible page) and refuses past 20,000 rows.
+- **Search indexes:** migration `20261122100000_search_trigram_indexes.sql` adds `pg_trgm` GIN indexes
+  on student names and LRN and on staff names, so `ilike '%…%'` search does not scan the table.
+- **Tests:** `list-params.test.ts` (URL params, sort parsing, paging, search filters),
+  `export-list.test.ts` (batching, size limit) and `search_trigram_indexes_test.sql` (pgTAP).
 
 ## Open items after phase 8
 
@@ -207,4 +212,3 @@ the browser before filtering. Large schools need the database to do the searchin
 | Confirm what workbook "Sheet1" tracks | Registrar |
 | SNED-only learners (no regular homeroom) are not supported | Backlog |
 | No per-subject teacher on the SF9 | Backlog |
-| Name search uses `ilike '%…%'` with no trigram index; add `pg_trgm` indexes before rosters grow large | Backlog |

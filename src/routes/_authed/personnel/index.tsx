@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { z } from "zod";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { type Column, DataTable } from "@/components/data-table/data-table";
+import { exportList } from "@/components/data-table/export-list";
 import { defaultPageSize, listSearchSchema, parseSort } from "@/components/data-table/list-params";
 import {
   FilterSelect,
@@ -29,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  listStaffMembersPage,
   type StaffListParams,
   type StaffMember,
   staffSortKeys,
@@ -47,6 +49,8 @@ import {
   fullName,
   staffCategories,
 } from "@/features/personnel/schema";
+import { excelDate } from "@/features/reports/export";
+import { ExportButton } from "@/features/reports/export-button";
 
 const searchSchema = listSearchSchema.extend({
   category: z
@@ -82,6 +86,7 @@ const columns: Column<StaffMember>[] = [
   {
     id: "name",
     header: "Name",
+    exportValue: (m) => `${m.last_name}, ${m.first_name}`,
     sortKey: "name",
     pinned: true,
     cell: (m) => (
@@ -104,22 +109,31 @@ const columns: Column<StaffMember>[] = [
   {
     id: "category",
     header: "Category",
+    exportValue: (m) => staffCategories[m.category as keyof typeof staffCategories] ?? m.category,
     sortKey: "category",
     cell: (m) => staffCategories[m.category as keyof typeof staffCategories] ?? m.category,
   },
   {
     id: "designation",
     header: "Designation",
+    exportValue: (m) => m.designation,
     sortKey: "designation",
     className: "whitespace-normal",
     cell: (m) => dash(m.designation),
   },
-  { id: "degree", header: "Degree", className: "whitespace-normal", cell: (m) => dash(m.degree) },
-  { id: "email", header: "Email", cell: (m) => dash(m.email) },
-  { id: "mobile", header: "Mobile", cell: (m) => dash(m.mobile) },
+  {
+    id: "degree",
+    header: "Degree",
+    exportValue: (m) => m.degree,
+    className: "whitespace-normal",
+    cell: (m) => dash(m.degree),
+  },
+  { id: "email", header: "Email", exportValue: (m) => m.email, cell: (m) => dash(m.email) },
+  { id: "mobile", header: "Mobile", exportValue: (m) => m.mobile, cell: (m) => dash(m.mobile) },
   {
     id: "date_hired",
     header: "Date hired",
+    exportValue: (m) => excelDate(m.date_hired),
     sortKey: "date_hired",
     defaultHidden: true,
     className: "whitespace-nowrap",
@@ -128,6 +142,9 @@ const columns: Column<StaffMember>[] = [
   {
     id: "status",
     header: "Status",
+    exportValue: (m) =>
+      employmentStatuses[m.employment_status as keyof typeof employmentStatuses] ??
+      m.employment_status,
     defaultHidden: true,
     cell: (m) =>
       m.employment_status === "resigned" ? (
@@ -173,10 +190,20 @@ function PersonnelPage() {
         title="Personnel"
         description={`${data.total.toLocaleString()}${q || category ? " matching" : ""} ${shownStatus}personnel.`}
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <Plus />
-            Add personnel
-          </Button>
+          <>
+            <ExportButton
+              disabled={data.total === 0}
+              onExport={() =>
+                exportList("personnel.xlsx", "Personnel", columns, (page, size) =>
+                  listStaffMembersPage({ ...params, page, size }),
+                )
+              }
+            />
+            <Button onClick={() => setAdding(true)}>
+              <Plus />
+              Add personnel
+            </Button>
+          </>
         }
       />
       <DataTable

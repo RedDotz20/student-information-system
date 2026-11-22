@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { z } from "zod";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { type Column, DataTable } from "@/components/data-table/data-table";
+import { exportList } from "@/components/data-table/export-list";
 import { defaultPageSize, listSearchSchema, parseSort } from "@/components/data-table/list-params";
 import {
   FilterSelect,
@@ -31,6 +32,7 @@ import {
   type EnrollmentListParams,
   type EnrollmentListRow,
   enrollmentSortKeys,
+  listEnrollmentsPage,
   suggestEnrolledLearners,
   toFormValues,
 } from "@/features/enrollments/api";
@@ -48,6 +50,8 @@ import {
   studentTypes,
 } from "@/features/enrollments/schema";
 import { StatusBadge } from "@/features/enrollments/status-badge";
+import { excelDate } from "@/features/reports/export";
+import { ExportButton } from "@/features/reports/export-button";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { listName } from "@/features/sections/class-list";
 import { sectionsQueryOptions } from "@/features/sections/queries";
@@ -100,6 +104,7 @@ const columns: Column<EnrollmentListRow>[] = [
   {
     id: "learner",
     header: "Learner",
+    exportValue: (e) => listName(e.student),
     sortKey: "learner",
     pinned: true,
     cell: (e) => (
@@ -115,11 +120,16 @@ const columns: Column<EnrollmentListRow>[] = [
   {
     id: "lrn",
     header: "LRN",
+    exportValue: (e) => e.student.lrn,
     cell: (e) => <span className="font-mono text-xs">{e.student.lrn ?? "—"}</span>,
   },
   {
     id: "grade",
     header: "Grade",
+    exportValue: (e) =>
+      e.strand
+        ? `${gradeLabel(e.grade)} · ${strands[e.strand as keyof typeof strands] ?? e.strand}`
+        : gradeLabel(e.grade),
     sortKey: "grade",
     className: "whitespace-nowrap",
     cell: (e) => (
@@ -132,6 +142,10 @@ const columns: Column<EnrollmentListRow>[] = [
   {
     id: "section",
     header: "Section",
+    exportValue: (e) =>
+      [e.section?.name, e.sned_section && `SNED ${e.sned_section.name}`]
+        .filter(Boolean)
+        .join(" + ") || null,
     cell: (e) => (
       <>
         {e.section?.name ?? "—"}
@@ -144,24 +158,28 @@ const columns: Column<EnrollmentListRow>[] = [
   {
     id: "registration_number",
     header: "Reg. no.",
+    exportValue: (e) => e.registration_number,
     sortKey: "registration_number",
     cell: (e) => <span className="font-mono text-xs">{e.registration_number ?? "—"}</span>,
   },
   {
     id: "student_type",
     header: "New/Old",
+    exportValue: (e) => studentTypes[e.student_type as keyof typeof studentTypes] ?? e.student_type,
     sortKey: "student_type",
     cell: (e) => studentTypes[e.student_type as keyof typeof studentTypes] ?? e.student_type,
   },
   {
     id: "status",
     header: "Status",
+    exportValue: (e) => enrollmentStatuses[e.status as keyof typeof enrollmentStatuses] ?? e.status,
     sortKey: "status",
     cell: (e) => <StatusBadge status={e.status} />,
   },
   {
     id: "enrolled_on",
     header: "Enrolled on",
+    exportValue: (e) => excelDate(e.enrolled_on),
     defaultHidden: true,
     className: "whitespace-nowrap",
     cell: (e) => e.enrolled_on,
@@ -169,6 +187,7 @@ const columns: Column<EnrollmentListRow>[] = [
   {
     id: "remarks",
     header: "Remarks",
+    exportValue: (e) => e.remarks,
     defaultHidden: true,
     className: "min-w-48 whitespace-normal",
     cell: (e) => e.remarks ?? "—",
@@ -218,6 +237,19 @@ function EnrollmentsPage() {
     <>
       <PageHeader
         title="Enrollment"
+        actions={
+          <ExportButton
+            disabled={data.total === 0}
+            onExport={() =>
+              exportList(
+                `enrollment-${year.name}.xlsx`,
+                `Enrollment ${year.name}`,
+                columns,
+                (page, size) => listEnrollmentsPage(year.id, { ...params, page, size }),
+              )
+            }
+          />
+        }
         description={`School year ${year.name} · ${data.total.toLocaleString()}${filtered ? " matching" : ""} enrollment${data.total === 1 ? "" : "s"}. Enroll a learner from their student page.`}
       />
       <DataTable

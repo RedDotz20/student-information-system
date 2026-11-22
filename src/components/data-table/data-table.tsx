@@ -35,12 +35,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { ExportValue } from "@/features/reports/export";
 import { nextSort, type PageSize, pageCount, pageSizes, type Sort } from "./list-params";
 
 export type Column<T> = {
   id: string;
   header: string;
   cell: (row: T) => ReactNode;
+  /** Plain value for spreadsheet export; columns without one are left out of the file. */
+  exportValue?: (row: T) => ExportValue;
   /** Server-side sort key; the header becomes a sort button when set. */
   sortKey?: string;
   align?: "right";
