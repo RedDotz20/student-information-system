@@ -54,8 +54,8 @@ select results_eq(
   'exactly one school year is current after the switch'
 );
 
-insert into public.students (id, registration_number, first_name, last_name, date_of_birth, grade)
-values ('33333333-3333-4333-8333-333333333333', '2026-0001', 'Audit', 'Student', '2015-01-01', 4);
+insert into public.students (id, first_name, last_name, date_of_birth)
+values ('33333333-3333-4333-8333-333333333333', 'Audit', 'Student', '2015-01-01');
 update public.students set first_name = 'Edited' where id = '33333333-3333-4333-8333-333333333333';
 
 select results_eq(

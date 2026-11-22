@@ -77,20 +77,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"courses": {
-                  Row: {
-                    "code": string,"created_at": string,"description": string | null,"id": string,"title": string,"units": number,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "code": string,"created_at"?: string,"description"?: string | null,"id"?: string,"title": string,"units": number,"updated_at"?: string
-                  }
-                  Update: {
-                    "code"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"title"?: string,"units"?: number,"updated_at"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"enrollments": {
                   Row: {
                     "cancelled_on": string | null,"created_at": string,"enrolled_on": string,"grade": number,"id": string,"lis_remarks": string | null,"lis_status": string | null,"registration_number": string | null,"remarks": string | null,"school_year_id": string,"section_id": string | null,"sned_section_id": string | null,"status": string,"strand": string | null,"student_id": string,"student_type": string,"subsidy": string | null,"subsidy_application_submitted": boolean,"subsidy_encoded": boolean,"subsidy_origin": string | null,"subsidy_status": string | null,"updated_at": string
@@ -152,32 +138,6 @@ isOneToOne: false
       columns: ["subject_id"]
 isOneToOne: false
       referencedRelation: "subjects"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"legacy_course_enrollments": {
-                  Row: {
-                    "course_id": string,"created_at": string,"grade": number | null,"id": string,"status": string,"student_id": string,"term": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "course_id": string,"created_at"?: string,"grade"?: number | null,"id"?: string,"status"?: string,"student_id": string,"term": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "course_id"?: string,"created_at"?: string,"grade"?: number | null,"id"?: string,"status"?: string,"student_id"?: string,"term"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "legacy_course_enrollments_course_id_fkey"
-      columns: ["course_id"]
-isOneToOne: false
-      referencedRelation: "courses"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "legacy_course_enrollments_student_id_fkey"
-      columns: ["student_id"]
-isOneToOne: false
-      referencedRelation: "students"
       referencedColumns: ["id"]
     }
                   ]
@@ -305,14 +265,14 @@ isOneToOne: false
                   ]
                 },"students": {
                   Row: {
-                    "address": string | null,"contact_number": string | null,"created_at": string,"date_of_birth": string,"father_name": string | null,"father_occupation": string | null,"first_name": string,"grade": number | null,"id": string,"is_new": boolean,"last_name": string,"lrn": string | null,"middle_name": string | null,"mother_name": string | null,"mother_occupation": string | null,"previous_school": string | null,"registration_number": string | null,"remarks": string | null,"section": string | null,"sex": string | null,"submitted_documents": (string)[],"updated_at": string
+                    "address": string | null,"contact_number": string | null,"created_at": string,"date_of_birth": string,"father_name": string | null,"father_occupation": string | null,"first_name": string,"id": string,"last_name": string,"lrn": string | null,"middle_name": string | null,"mother_name": string | null,"mother_occupation": string | null,"previous_school": string | null,"remarks": string | null,"sex": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"contact_number"?: string | null,"created_at"?: string,"date_of_birth": string,"father_name"?: string | null,"father_occupation"?: string | null,"first_name": string,"grade"?: number | null,"id"?: string,"is_new"?: boolean,"last_name": string,"lrn"?: string | null,"middle_name"?: string | null,"mother_name"?: string | null,"mother_occupation"?: string | null,"previous_school"?: string | null,"registration_number"?: string | null,"remarks"?: string | null,"section"?: string | null,"sex"?: string | null,"submitted_documents"?: (string)[],"updated_at"?: string
+                    "address"?: string | null,"contact_number"?: string | null,"created_at"?: string,"date_of_birth": string,"father_name"?: string | null,"father_occupation"?: string | null,"first_name": string,"id"?: string,"last_name": string,"lrn"?: string | null,"middle_name"?: string | null,"mother_name"?: string | null,"mother_occupation"?: string | null,"previous_school"?: string | null,"remarks"?: string | null,"sex"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"contact_number"?: string | null,"created_at"?: string,"date_of_birth"?: string,"father_name"?: string | null,"father_occupation"?: string | null,"first_name"?: string,"grade"?: number | null,"id"?: string,"is_new"?: boolean,"last_name"?: string,"lrn"?: string | null,"middle_name"?: string | null,"mother_name"?: string | null,"mother_occupation"?: string | null,"previous_school"?: string | null,"registration_number"?: string | null,"remarks"?: string | null,"section"?: string | null,"sex"?: string | null,"submitted_documents"?: (string)[],"updated_at"?: string
+                    "address"?: string | null,"contact_number"?: string | null,"created_at"?: string,"date_of_birth"?: string,"father_name"?: string | null,"father_occupation"?: string | null,"first_name"?: string,"id"?: string,"last_name"?: string,"lrn"?: string | null,"middle_name"?: string | null,"mother_name"?: string | null,"mother_occupation"?: string | null,"previous_school"?: string | null,"remarks"?: string | null,"sex"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     

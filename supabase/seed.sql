@@ -3,20 +3,30 @@
 insert into public.students (
   id, last_name, first_name, middle_name, sex, lrn, date_of_birth,
   contact_number, address, father_name, father_occupation, mother_name, mother_occupation,
-  submitted_documents, previous_school
+  previous_school
 ) values
   ('00000000-0000-4000-8000-000000000001', 'Santos', 'Maria', 'Lopez', 'female', '123456789012', '2012-03-14',
    '09171234567', '12 Mabini St., Quezon City', 'Pedro Santos', 'Driver', 'Rosa Santos', 'Teacher',
-   '{psa_birth_certificate,form_138,form_137,good_moral,id_photo}', null),
+   null),
   ('00000000-0000-4000-8000-000000000002', 'Dela Cruz', 'Juan', null, 'male', '123456789013', '2009-11-02',
    '09181234567', '45 Rizal Ave., Manila', 'Jose Dela Cruz', 'Engineer', 'Maria Dela Cruz', 'Nurse',
-   '{psa_birth_certificate,form_138}', null),
+   null),
   ('00000000-0000-4000-8000-000000000003', 'Reyes', 'Ana', 'Cruz', 'female', null, '2019-07-21',
    '09191234567', '7 Bonifacio St., Pasig', 'Carlos Reyes', 'Farmer', 'Liza Reyes', 'Vendor',
-   '{psa_birth_certificate}', 'Little Stars Learning Center'),
+   'Little Stars Learning Center'),
   ('00000000-0000-4000-8000-000000000004', 'Garcia', 'Jose', null, 'male', null, '2020-01-30',
    null, '3 Luna St., Makati', null, null, 'Ana Garcia', 'Housewife',
-   '{}', null);
+   null);
+
+insert into public.student_documents (student_id, type) values
+  ('00000000-0000-4000-8000-000000000001', 'psa_birth_certificate'),
+  ('00000000-0000-4000-8000-000000000001', 'sf9'),
+  ('00000000-0000-4000-8000-000000000001', 'sf10'),
+  ('00000000-0000-4000-8000-000000000001', 'good_moral'),
+  ('00000000-0000-4000-8000-000000000001', 'id_photo'),
+  ('00000000-0000-4000-8000-000000000002', 'psa_birth_certificate'),
+  ('00000000-0000-4000-8000-000000000002', 'sf9'),
+  ('00000000-0000-4000-8000-000000000003', 'psa_birth_certificate');
 
 -- The foundation migration creates 2026-2027 as the current school year.
 insert into public.sections (id, school_year_id, name, grade, program, room, adviser_name, schedule)

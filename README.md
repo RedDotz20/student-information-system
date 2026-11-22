@@ -76,8 +76,8 @@ re-applies migrations plus `supabase/seed.sql`.
 
 Seed data is **not** pushed to hosted projects. **Never** run `supabase/seed.sql` or
 `db push --include-seed` against a hosted project. It creates a staff login with a publicly known
-password. To load sample data, run only the `students`, `sections` and `enrollments` inserts from it
-in the SQL editor.
+password. To load sample data, run only the `students`, `student_documents`, `sections` and
+`enrollments` inserts from it in the SQL editor.
 
 To deploy the frontend, run `pnpm build` and serve `dist/` on any static host (Vercel, Netlify,
 Cloudflare Pages…). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the host's

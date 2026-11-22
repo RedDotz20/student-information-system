@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(5);
+select plan(4);
 
 insert into public.students (id, first_name, last_name, date_of_birth, sex, lrn)
 values
@@ -25,11 +25,6 @@ select throws_ok(
 select throws_ok(
   $$ update public.students set sex = 'x' where id = '55555555-5555-4555-8555-555555555551' $$,
   '23514', null, 'sex is male or female'
-);
-select throws_ok(
-  $$ update public.students set submitted_documents = '{passport}'
-     where id = '55555555-5555-4555-8555-555555555551' $$,
-  '23514', null, 'unknown documents are rejected'
 );
 
 select * from finish();
