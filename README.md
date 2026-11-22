@@ -12,6 +12,9 @@ A K-12 student information system (learners, school years, sections and enrollme
 | Validation         | Zod (forms, URL search params, env vars)              |
 | Lint + format      | Biome                                                 |
 
+Full system documentation (requirements, architecture, data model, API, security, and changes by
+phase) is in [`docs/`](docs/00-index.md).
+
 Supabase runs **locally in Docker** (fully offline) or **hosted on supabase.com**. The app code is
 the same either way; only `.env.local` changes.
 
