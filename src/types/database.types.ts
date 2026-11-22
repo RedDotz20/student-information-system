@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_log": {
+            "attendance": {
+                  Row: {
+                    "created_at": string,"days_present": number,"enrollment_id": string,"id": string,"month": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"days_present": number,"enrollment_id": string,"id"?: string,"month": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"days_present"?: number,"enrollment_id"?: string,"id"?: string,"month"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_enrollment_id_fkey"
+      columns: ["enrollment_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "action": string,"actor": string | null,"at": string,"id": number,"new_data": Json | null,"old_data": Json | null,"row_id": string | null,"table_name": string
                   }
@@ -36,6 +56,26 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"core_value_ratings": {
+                  Row: {
+                    "created_at": string,"enrollment_id": string,"id": string,"quarter": number,"rating": string,"statement": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enrollment_id": string,"id"?: string,"quarter": number,"rating": string,"statement": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"enrollment_id"?: string,"id"?: string,"quarter"?: number,"rating"?: string,"statement"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "core_value_ratings_enrollment_id_fkey"
+      columns: ["enrollment_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"courses": {
                   Row: {
@@ -89,6 +129,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"grades": {
+                  Row: {
+                    "created_at": string,"enrollment_id": string,"grade": number,"id": string,"quarter": number,"subject_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enrollment_id": string,"grade": number,"id"?: string,"quarter": number,"subject_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"enrollment_id"?: string,"grade"?: number,"id"?: string,"quarter"?: number,"subject_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "grades_enrollment_id_fkey"
+      columns: ["enrollment_id"]
+isOneToOne: false
+      referencedRelation: "enrollments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "grades_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"legacy_course_enrollments": {
                   Row: {
                     "course_id": string,"created_at": string,"grade": number | null,"id": string,"status": string,"student_id": string,"term": string,"updated_at": string
@@ -115,16 +181,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"school_profile": {
+                },"school_days": {
                   Row: {
-                    "address": string | null,"emails": string | null,"id": boolean,"name": string,"phones": string | null,"prepared_by": string | null,"updated_at": string
+                    "created_at": string,"days": number,"id": string,"month": string,"school_year_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"emails"?: string | null,"id"?: boolean,"name"?: string,"phones"?: string | null,"prepared_by"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"days": number,"id"?: string,"month": string,"school_year_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"emails"?: string | null,"id"?: boolean,"name"?: string,"phones"?: string | null,"prepared_by"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"days"?: number,"id"?: string,"month"?: string,"school_year_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "school_days_school_year_id_fkey"
+      columns: ["school_year_id"]
+isOneToOne: false
+      referencedRelation: "school_years"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"school_profile": {
+                  Row: {
+                    "address": string | null,"emails": string | null,"id": boolean,"name": string,"phones": string | null,"prepared_by": string | null,"principal_name": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"emails"?: string | null,"id"?: boolean,"name"?: string,"phones"?: string | null,"prepared_by"?: string | null,"principal_name"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"emails"?: string | null,"id"?: boolean,"name"?: string,"phones"?: string | null,"prepared_by"?: string | null,"principal_name"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -231,13 +317,42 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"subjects": {
+                  Row: {
+                    "created_at": string,"grade": number,"id": string,"name": string,"parent_id": string | null,"school_year_id": string,"semester": number | null,"sort_order": number,"strand": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"grade": number,"id"?: string,"name": string,"parent_id"?: string | null,"school_year_id": string,"semester"?: number | null,"sort_order"?: number,"strand"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"grade"?: number,"id"?: string,"name"?: string,"parent_id"?: string | null,"school_year_id"?: string,"semester"?: number | null,"sort_order"?: number,"strand"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subjects_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subjects_school_year_id_fkey"
+      columns: ["school_year_id"]
+isOneToOne: false
+      referencedRelation: "school_years"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "import_school_year":
+            "copy_subjects":
+{ Args: { "p_from_grade": number,"p_from_year": string,"p_to_grade": number,"p_to_year": string }; Returns: number
+                           },
+"import_school_year":
 { Args: { "p_payload": Json,"p_school_year_id": string }; Returns: Json
                            },
 "import_staff_members":

@@ -15,6 +15,7 @@ export async function updateSchoolProfile(values: SchoolProfileFormValues) {
     phones: values.phones || null,
     emails: values.emails || null,
     prepared_by: values.prepared_by || null,
+    principal_name: values.principal_name || null,
   };
   return unwrap(await supabase.from("school_profile").update(row).eq("id", true).select().single());
 }

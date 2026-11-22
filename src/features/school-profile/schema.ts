@@ -6,6 +6,7 @@ export const schoolProfileFormSchema = z.object({
   phones: z.string().trim().max(200),
   emails: z.string().trim().max(200),
   prepared_by: z.string().trim().max(120),
+  principal_name: z.string().trim().max(120),
 });
 
 export type SchoolProfileFormValues = z.infer<typeof schoolProfileFormSchema>;

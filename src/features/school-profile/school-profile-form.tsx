@@ -25,6 +25,7 @@ export function SchoolProfileForm({ profile, onSubmit }: SchoolProfileFormProps)
       phones: profile.phones ?? "",
       emails: profile.emails ?? "",
       prepared_by: profile.prepared_by ?? "",
+      principal_name: profile.principal_name ?? "",
     },
   });
 
@@ -52,6 +53,14 @@ export function SchoolProfileForm({ profile, onSubmit }: SchoolProfileFormProps)
           error={errors.prepared_by}
         >
           <Input {...register("prepared_by")} />
+        </FormField>
+        <FormField
+          id="principal_name"
+          label="Principal"
+          description="Signs the SF9 report cards."
+          error={errors.principal_name}
+        >
+          <Input {...register("principal_name")} />
         </FormField>
         <div>
           <Button type="submit" disabled={isSubmitting}>

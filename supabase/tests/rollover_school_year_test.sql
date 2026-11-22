@@ -37,7 +37,7 @@ select throws_ok(
 );
 select is(
   public.rollover_school_year('77777777-7777-4777-8777-777777777771', '77777777-7777-4777-8777-777777777772'),
-  '{"sections": 2, "created": 1, "graduated": 1}'::jsonb,
+  '{"sections": 2, "subjects": 0, "created": 1, "graduated": 1}'::jsonb,
   'copies sections and promotes the enrolled Grade 11 learner only'
 );
 select results_eq(
@@ -58,7 +58,7 @@ select is(
 );
 select is(
   public.rollover_school_year('77777777-7777-4777-8777-777777777771', '77777777-7777-4777-8777-777777777772'),
-  '{"sections": 0, "created": 0, "graduated": 1}'::jsonb,
+  '{"sections": 0, "subjects": 0, "created": 0, "graduated": 1}'::jsonb,
   'a second run creates nothing'
 );
 
