@@ -2,12 +2,23 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { toast } from "sonner";
 import { auditKeys } from "@/features/audit/queries";
 import { enrollmentKeys } from "@/features/enrollments/queries";
-import { createSection, deleteSection, getSection, listSections, updateSection } from "./api";
+import {
+  createSection,
+  deleteSection,
+  deleteSections,
+  getSection,
+  listSections,
+  listSectionsPage,
+  type SectionListParams,
+  updateSection,
+} from "./api";
 import type { SectionFormValues } from "./schema";
 
 export const sectionKeys = {
   all: ["sections"] as const,
   list: (schoolYearId: string) => [...sectionKeys.all, "list", schoolYearId] as const,
+  page: (schoolYearId: string, params: SectionListParams) =>
+    [...sectionKeys.all, "page", schoolYearId, params] as const,
   detail: (id: string) => [...sectionKeys.all, "detail", id] as const,
 };
 
@@ -15,6 +26,12 @@ export const sectionsQueryOptions = (schoolYearId: string) =>
   queryOptions({
     queryKey: sectionKeys.list(schoolYearId),
     queryFn: () => listSections(schoolYearId),
+  });
+
+export const sectionsPageQueryOptions = (schoolYearId: string, params: SectionListParams) =>
+  queryOptions({
+    queryKey: sectionKeys.page(schoolYearId, params),
+    queryFn: () => listSectionsPage(schoolYearId, params),
   });
 
 export const sectionQueryOptions = (id: string) =>
@@ -60,6 +77,18 @@ export function useDeleteSection() {
     onSuccess: () => {
       invalidate();
       toast.success("Section deleted");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useDeleteSections() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: deleteSections,
+    onSuccess: (_data, ids) => {
+      invalidate();
+      toast.success(`${ids.length} section${ids.length === 1 ? "" : "s"} deleted`);
     },
     onError: (error) => toast.error(error.message),
   });

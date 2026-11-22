@@ -1,12 +1,20 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { useCallback, useState } from "react";
 import { z } from "zod";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { type Column, DataTable } from "@/components/data-table/data-table";
+import { defaultPageSize, listSearchSchema, parseSort } from "@/components/data-table/list-params";
+import {
+  FilterSelect,
+  ResetFilters,
+  SearchInput,
+  toOptions,
+} from "@/components/data-table/toolbar";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -15,112 +23,249 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  type StaffListParams,
+  type StaffMember,
+  staffSortKeys,
+  suggestStaffMembers,
+} from "@/features/personnel/api";
 import { emptyStaffMember, PersonnelForm } from "@/features/personnel/personnel-form";
-import { personnelQueryOptions, useCreateStaffMember } from "@/features/personnel/queries";
-import { staffCategories } from "@/features/personnel/schema";
+import {
+  personnelPageQueryOptions,
+  useCreateStaffMember,
+  useDeleteStaffMembers,
+  useSetStaffMembersStatus,
+} from "@/features/personnel/queries";
+import {
+  type EmploymentStatus,
+  employmentStatuses,
+  fullName,
+  staffCategories,
+} from "@/features/personnel/schema";
 
-const searchSchema = z.object({
-  resigned: z.boolean().optional().catch(undefined),
+const searchSchema = listSearchSchema.extend({
+  category: z
+    .string()
+    .refine((v) => v in staffCategories)
+    .optional()
+    .catch(undefined),
+  status: z.enum(["resigned", "all"]).optional().catch(undefined),
+});
+type PersonnelSearch = z.infer<typeof searchSchema>;
+
+const toParams = (s: PersonnelSearch): StaffListParams => ({
+  q: s.q ?? "",
+  category: s.category,
+  status: s.status ?? "active",
+  sort: parseSort(s.sort, staffSortKeys, { key: "name", desc: false }),
+  page: s.page ?? 1,
+  size: s.size ?? defaultPageSize,
 });
 
 export const Route = createFileRoute("/_authed/personnel/")({
   validateSearch: searchSchema,
-  loader: ({ context }) => context.queryClient.ensureQueryData(personnelQueryOptions()),
+  loaderDeps: ({ search }) => toParams(search),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureQueryData(personnelPageQueryOptions(deps)),
   component: PersonnelPage,
 });
 
+const statusOptions = [...toOptions(employmentStatuses), { value: "all", label: "All" }];
+const dash = (v: string | null) => v || "—";
+
+const columns: Column<StaffMember>[] = [
+  {
+    id: "name",
+    header: "Name",
+    sortKey: "name",
+    pinned: true,
+    cell: (m) => (
+      <>
+        <Link
+          to="/personnel/$staffId"
+          params={{ staffId: m.id }}
+          className="font-medium hover:underline"
+        >
+          {m.last_name}, {m.first_name}
+        </Link>
+        {m.is_licensed && (
+          <Badge variant="secondary" className="ml-2">
+            LPT
+          </Badge>
+        )}
+      </>
+    ),
+  },
+  {
+    id: "category",
+    header: "Category",
+    sortKey: "category",
+    cell: (m) => staffCategories[m.category as keyof typeof staffCategories] ?? m.category,
+  },
+  {
+    id: "designation",
+    header: "Designation",
+    sortKey: "designation",
+    className: "whitespace-normal",
+    cell: (m) => dash(m.designation),
+  },
+  { id: "degree", header: "Degree", className: "whitespace-normal", cell: (m) => dash(m.degree) },
+  { id: "email", header: "Email", cell: (m) => dash(m.email) },
+  { id: "mobile", header: "Mobile", cell: (m) => dash(m.mobile) },
+  {
+    id: "date_hired",
+    header: "Date hired",
+    sortKey: "date_hired",
+    defaultHidden: true,
+    className: "whitespace-nowrap",
+    cell: (m) => dash(m.date_hired),
+  },
+  {
+    id: "status",
+    header: "Status",
+    defaultHidden: true,
+    cell: (m) =>
+      m.employment_status === "resigned" ? (
+        <Badge variant="outline">Resigned</Badge>
+      ) : (
+        <Badge>Active</Badge>
+      ),
+  },
+];
+
 function PersonnelPage() {
-  const { resigned = false } = Route.useSearch();
+  const search = Route.useSearch();
+  const params = toParams(search);
   const navigate = Route.useNavigate();
-  const { data: members } = useSuspenseQuery(personnelQueryOptions());
+  const { data } = useSuspenseQuery(personnelPageQueryOptions(params));
   const create = useCreateStaffMember();
+  const setStatus = useSetStaffMembersStatus();
+  const deleteMembers = useDeleteStaffMembers();
   const [adding, setAdding] = useState(false);
-  const shown = members.filter((m) => (m.employment_status === "resigned") === resigned);
+
+  const setFilters = useCallback(
+    (patch: Partial<PersonnelSearch>, replace = false) =>
+      void navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace }),
+    [navigate],
+  );
+  const setQuery = useCallback(
+    (q: string) => setFilters({ q: q || undefined }, true),
+    [setFilters],
+  );
+  const setPage = useCallback(
+    (page: number) =>
+      void navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) }),
+    [navigate],
+  );
+
+  const { q, category, status } = search;
+  const filtered = Boolean(q) || category !== undefined || status !== undefined;
+  const shownStatus = params.status === "all" ? "" : `${params.status} `;
 
   return (
     <>
       <PageHeader
         title="Personnel"
-        description={`${shown.length} ${resigned ? "resigned" : "active"} personnel`}
+        description={`${data.total.toLocaleString()}${q || category ? " matching" : ""} ${shownStatus}personnel.`}
         actions={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => navigate({ search: resigned ? {} : { resigned: true } })}
-            >
-              {resigned ? "Show active" : "Show resigned"}
-            </Button>
-            <Button onClick={() => setAdding(true)}>
-              <Plus />
-              Add personnel
-            </Button>
-          </>
+          <Button onClick={() => setAdding(true)}>
+            <Plus />
+            Add personnel
+          </Button>
         }
       />
-      <div className="grid gap-6">
-        {Object.entries(staffCategories).map(([category, label]) => {
-          const group = shown.filter((m) => m.category === category);
-          if (group.length === 0) return null;
-          return (
-            <Card key={category} className="pb-0">
-              <CardHeader>
-                <CardTitle>
-                  {label} ({group.length})
-                </CardTitle>
-              </CardHeader>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Designation</TableHead>
-                    <TableHead>Degree</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Mobile</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {group.map((m) => (
-                    <TableRow key={m.id}>
-                      <TableCell>
-                        <Link
-                          to="/personnel/$staffId"
-                          params={{ staffId: m.id }}
-                          className="font-medium hover:underline"
-                        >
-                          {m.last_name}, {m.first_name}
-                        </Link>
-                        {m.is_licensed && (
-                          <Badge variant="secondary" className="ml-2">
-                            LPT
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-normal">{m.designation ?? "—"}</TableCell>
-                      <TableCell className="whitespace-normal">{m.degree ?? "—"}</TableCell>
-                      <TableCell>{m.email ?? "—"}</TableCell>
-                      <TableCell>{m.mobile ?? "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          );
-        })}
-        {shown.length === 0 && (
-          <p className="text-muted-foreground">
-            {resigned
-              ? "No resigned personnel."
-              : "No personnel yet. Add them or import the workbook."}
-          </p>
+      <DataTable
+        label="Personnel"
+        storageKey="personnel"
+        columns={columns}
+        rows={data.rows}
+        total={data.total}
+        rowId={(m) => m.id}
+        rowLabel={fullName}
+        page={params.page}
+        size={params.size}
+        sort={params.sort}
+        onSortChange={(sort) => setFilters({ sort })}
+        onPageChange={setPage}
+        onSizeChange={(size) => setFilters({ size: size === defaultPageSize ? undefined : size })}
+        selectionKey={JSON.stringify([q, category, status])}
+        toolbar={
+          <>
+            <SearchInput
+              label="Search personnel"
+              placeholder="Search name, designation or email"
+              value={q ?? ""}
+              onChange={setQuery}
+              suggest={{ key: ["personnel"], fetch: suggestStaffMembers }}
+            />
+            <ResetFilters
+              disabled={!filtered}
+              onReset={() => setFilters({ q: undefined, category: undefined, status: undefined })}
+            />
+            <FilterSelect
+              label="Category"
+              value={category}
+              options={toOptions(staffCategories)}
+              onChange={(v) => setFilters({ category: v })}
+            />
+            <FilterSelect
+              label="Status"
+              value={status}
+              fallback="active"
+              options={statusOptions}
+              onChange={(v) => setFilters({ status: v as PersonnelSearch["status"] })}
+            />
+          </>
+        }
+        bulkActions={(ids, clear) => (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" disabled={setStatus.isPending}>
+                  Set status
+                  <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {Object.entries(employmentStatuses).map(([value, label]) => (
+                  <DropdownMenuItem
+                    key={value}
+                    onSelect={() =>
+                      setStatus.mutate(
+                        { ids, status: value as EmploymentStatus },
+                        { onSuccess: clear },
+                      )
+                    }
+                  >
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ConfirmDelete
+              title={`Delete ${ids.length} personnel?`}
+              description="Their records will be permanently removed and they will be unlinked from any sections they advise. To keep their history, set them to resigned instead."
+              onConfirm={() => deleteMembers.mutate(ids, { onSuccess: clear })}
+              trigger={
+                <Button variant="destructive" size="sm" disabled={deleteMembers.isPending}>
+                  <Trash2 />
+                  Delete
+                </Button>
+              }
+            />
+          </>
         )}
-      </div>
+        empty={
+          filtered
+            ? "No personnel match these filters."
+            : "No personnel yet. Add them or import the workbook."
+        }
+      />
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>

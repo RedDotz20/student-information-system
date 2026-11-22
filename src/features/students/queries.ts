@@ -1,23 +1,31 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { auditKeys } from "@/features/audit/queries";
 import { statsKeys } from "@/features/dashboard/queries";
 import { enrollmentKeys } from "@/features/enrollments/queries";
 import { sectionKeys } from "@/features/sections/queries";
-import { createStudent, deleteStudent, getStudent, listStudents, updateStudent } from "./api";
+import {
+  createStudent,
+  deleteStudent,
+  deleteStudents,
+  getStudent,
+  listStudentsPage,
+  type StudentListParams,
+  updateStudent,
+} from "./api";
 import type { StudentFormValues } from "./schema";
 
 export const studentKeys = {
   all: ["students"] as const,
-  list: (schoolYearId: string, search: string) =>
-    [...studentKeys.all, "list", schoolYearId, { search }] as const,
+  page: (schoolYearId: string, params: StudentListParams) =>
+    [...studentKeys.all, "page", schoolYearId, params] as const,
   detail: (id: string) => [...studentKeys.all, "detail", id] as const,
 };
 
-export const studentsQueryOptions = (schoolYearId: string, search = "") =>
+export const studentsPageQueryOptions = (schoolYearId: string, params: StudentListParams) =>
   queryOptions({
-    queryKey: studentKeys.list(schoolYearId, search),
-    queryFn: () => listStudents(schoolYearId, search),
+    queryKey: studentKeys.page(schoolYearId, params),
+    queryFn: () => listStudentsPage(schoolYearId, params),
   });
 
 export const studentQueryOptions = (id: string) =>
@@ -51,17 +59,33 @@ export function useUpdateStudent(id: string) {
   });
 }
 
+// Enrollments cascade-delete with the student.
+function invalidateAfterDelete(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: studentKeys.all });
+  void queryClient.invalidateQueries({ queryKey: enrollmentKeys.all });
+  void queryClient.invalidateQueries({ queryKey: sectionKeys.all });
+  void queryClient.invalidateQueries({ queryKey: statsKeys.all });
+}
+
 export function useDeleteStudent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteStudent,
     onSuccess: () => {
-      // Enrollments cascade-delete with the student.
-      void queryClient.invalidateQueries({ queryKey: studentKeys.all });
-      void queryClient.invalidateQueries({ queryKey: enrollmentKeys.all });
-      void queryClient.invalidateQueries({ queryKey: sectionKeys.all });
-      void queryClient.invalidateQueries({ queryKey: statsKeys.all });
+      invalidateAfterDelete(queryClient);
       toast.success("Student deleted");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useDeleteStudents() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteStudents,
+    onSuccess: (_data, ids) => {
+      invalidateAfterDelete(queryClient);
+      toast.success(`${ids.length} student${ids.length === 1 ? "" : "s"} deleted`);
     },
     onError: (error) => toast.error(error.message),
   });

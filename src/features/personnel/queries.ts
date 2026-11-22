@@ -4,20 +4,31 @@ import { auditKeys } from "@/features/audit/queries";
 import {
   createStaffMember,
   deleteStaffMember,
+  deleteStaffMembers,
   getStaffMember,
   listStaffMembers,
+  listStaffMembersPage,
+  type StaffListParams,
+  setStaffMembersStatus,
   updateStaffMember,
 } from "./api";
-import type { StaffMemberFormValues } from "./schema";
+import { type EmploymentStatus, employmentStatuses, type StaffMemberFormValues } from "./schema";
 
 export const personnelKeys = {
   all: ["personnel"] as const,
   list: () => [...personnelKeys.all, "list"] as const,
+  page: (params: StaffListParams) => [...personnelKeys.all, "page", params] as const,
   detail: (id: string) => [...personnelKeys.all, "detail", id] as const,
 };
 
 export const personnelQueryOptions = () =>
   queryOptions({ queryKey: personnelKeys.list(), queryFn: listStaffMembers });
+
+export const personnelPageQueryOptions = (params: StaffListParams) =>
+  queryOptions({
+    queryKey: personnelKeys.page(params),
+    queryFn: () => listStaffMembersPage(params),
+  });
 
 export const staffMemberQueryOptions = (id: string) =>
   queryOptions({ queryKey: personnelKeys.detail(id), queryFn: () => getStaffMember(id) });
@@ -63,6 +74,31 @@ export function useDeleteStaffMember() {
     onSuccess: () => {
       invalidate();
       toast.success("Personnel deleted");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useSetStaffMembersStatus() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ ids, status }: { ids: string[]; status: EmploymentStatus }) =>
+      setStaffMembersStatus(ids, status),
+    onSuccess: (_data, { ids, status }) => {
+      invalidate();
+      toast.success(`${ids.length} marked ${employmentStatuses[status].toLowerCase()}`);
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useDeleteStaffMembers() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: deleteStaffMembers,
+    onSuccess: (_data, ids) => {
+      invalidate();
+      toast.success(`${ids.length} personnel deleted`);
     },
     onError: (error) => toast.error(error.message),
   });

@@ -1,13 +1,19 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Pencil, Trash2 } from "lucide-react";
+import { useCallback, useState } from "react";
 import { z } from "zod";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { GradeSelect } from "@/components/grade-select";
+import { type Column, DataTable } from "@/components/data-table/data-table";
+import { defaultPageSize, listSearchSchema, parseSort } from "@/components/data-table/list-params";
+import {
+  FilterSelect,
+  ResetFilters,
+  SearchInput,
+  toOptions,
+} from "@/components/data-table/toolbar";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -15,205 +21,346 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { type EnrollmentWithRelations, toFormValues } from "@/features/enrollments/api";
+  type EnrollmentListParams,
+  type EnrollmentListRow,
+  enrollmentSortKeys,
+  suggestEnrolledLearners,
+  toFormValues,
+} from "@/features/enrollments/api";
 import { EnrollmentForm } from "@/features/enrollments/enrollment-form";
 import {
-  enrollmentsQueryOptions,
+  enrollmentsPageQueryOptions,
   useDeleteEnrollment,
+  useDeleteEnrollments,
+  useSetEnrollmentsStatus,
   useUpdateEnrollment,
 } from "@/features/enrollments/queries";
-import { enrollmentStatuses, studentTypes } from "@/features/enrollments/schema";
+import {
+  type EnrollmentStatus,
+  enrollmentStatuses,
+  studentTypes,
+} from "@/features/enrollments/schema";
 import { StatusBadge } from "@/features/enrollments/status-badge";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { listName } from "@/features/sections/class-list";
 import { sectionsQueryOptions } from "@/features/sections/queries";
-import { gradeLabel, strands } from "@/lib/grade-levels";
+import { allGrades, gradeLabel, strands } from "@/lib/grade-levels";
 
-const ALL = "all";
+const NO_SECTION = "none";
 
-const searchSchema = z.object({
+const searchSchema = listSearchSchema.extend({
   grade: z.number().int().min(-1).max(12).optional().catch(undefined),
-  status: z.string().optional().catch(undefined),
+  status: z
+    .string()
+    .refine((v) => v in enrollmentStatuses)
+    .optional()
+    .catch(undefined),
+  section: z
+    .union([z.uuid(), z.literal(NO_SECTION)])
+    .optional()
+    .catch(undefined),
+  type: z.enum(["new", "old", "transferee"]).optional().catch(undefined),
+});
+type EnrollmentsSearch = z.infer<typeof searchSchema>;
+
+const toParams = (s: EnrollmentsSearch): EnrollmentListParams => ({
+  q: s.q ?? "",
+  grade: s.grade,
+  status: s.status,
+  section: s.section,
+  studentType: s.type,
+  sort: parseSort(s.sort, enrollmentSortKeys, { key: "grade", desc: false }),
+  page: s.page ?? 1,
+  size: s.size ?? defaultPageSize,
 });
 
 export const Route = createFileRoute("/_authed/enrollments/")({
   validateSearch: searchSchema,
-  loader: async ({ context }) => {
+  loaderDeps: ({ search }) => toParams(search),
+  loader: async ({ context, deps }) => {
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await Promise.all([
-      context.queryClient.ensureQueryData(enrollmentsQueryOptions(year.id)),
+      context.queryClient.ensureQueryData(enrollmentsPageQueryOptions(year.id, deps)),
       context.queryClient.ensureQueryData(sectionsQueryOptions(year.id)),
     ]);
   },
   component: EnrollmentsPage,
 });
 
+const gradeOptions = allGrades.map((g) => ({ value: String(g), label: gradeLabel(g) }));
+
+const columns: Column<EnrollmentListRow>[] = [
+  {
+    id: "learner",
+    header: "Learner",
+    sortKey: "learner",
+    pinned: true,
+    cell: (e) => (
+      <Link
+        to="/students/$studentId"
+        params={{ studentId: e.student.id }}
+        className="font-medium hover:underline"
+      >
+        {listName(e.student)}
+      </Link>
+    ),
+  },
+  {
+    id: "lrn",
+    header: "LRN",
+    cell: (e) => <span className="font-mono text-xs">{e.student.lrn ?? "—"}</span>,
+  },
+  {
+    id: "grade",
+    header: "Grade",
+    sortKey: "grade",
+    className: "whitespace-nowrap",
+    cell: (e) => (
+      <>
+        {gradeLabel(e.grade)}
+        {e.strand && ` · ${strands[e.strand as keyof typeof strands] ?? e.strand}`}
+      </>
+    ),
+  },
+  {
+    id: "section",
+    header: "Section",
+    cell: (e) => (
+      <>
+        {e.section?.name ?? "—"}
+        {e.sned_section && (
+          <span className="text-muted-foreground"> + SNED {e.sned_section.name}</span>
+        )}
+      </>
+    ),
+  },
+  {
+    id: "registration_number",
+    header: "Reg. no.",
+    sortKey: "registration_number",
+    cell: (e) => <span className="font-mono text-xs">{e.registration_number ?? "—"}</span>,
+  },
+  {
+    id: "student_type",
+    header: "New/Old",
+    sortKey: "student_type",
+    cell: (e) => studentTypes[e.student_type as keyof typeof studentTypes] ?? e.student_type,
+  },
+  {
+    id: "status",
+    header: "Status",
+    sortKey: "status",
+    cell: (e) => <StatusBadge status={e.status} />,
+  },
+  {
+    id: "enrolled_on",
+    header: "Enrolled on",
+    defaultHidden: true,
+    className: "whitespace-nowrap",
+    cell: (e) => e.enrolled_on,
+  },
+  {
+    id: "remarks",
+    header: "Remarks",
+    defaultHidden: true,
+    className: "min-w-48 whitespace-normal",
+    cell: (e) => e.remarks ?? "—",
+  },
+];
+
 function EnrollmentsPage() {
-  const { grade, status } = Route.useSearch();
+  const search = Route.useSearch();
+  const params = toParams(search);
   const navigate = Route.useNavigate();
   const { data: year } = useSuspenseQuery(currentSchoolYearQueryOptions());
-  const { data: enrollments } = useSuspenseQuery(enrollmentsQueryOptions(year.id));
+  const { data } = useSuspenseQuery(enrollmentsPageQueryOptions(year.id, params));
   const { data: sections } = useSuspenseQuery(sectionsQueryOptions(year.id));
   const updateEnrollment = useUpdateEnrollment();
   const deleteEnrollment = useDeleteEnrollment();
-  const [editing, setEditing] = useState<EnrollmentWithRelations | null>(null);
+  const deleteEnrollments = useDeleteEnrollments();
+  const setStatus = useSetEnrollmentsStatus();
+  const [editing, setEditing] = useState<EnrollmentListRow | null>(null);
 
-  const rows = enrollments
-    .filter((e) => grade === undefined || e.grade === grade)
-    .filter((e) => status === undefined || e.status === status)
-    .toSorted(
-      (a, b) =>
-        a.grade - b.grade ||
-        (a.student?.last_name ?? "").localeCompare(b.student?.last_name ?? "") ||
-        (a.student?.first_name ?? "").localeCompare(b.student?.first_name ?? ""),
-    );
+  const setFilters = useCallback(
+    (patch: Partial<EnrollmentsSearch>, replace = false) =>
+      void navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace }),
+    [navigate],
+  );
+  const setQuery = useCallback(
+    (q: string) => setFilters({ q: q || undefined }, true),
+    [setFilters],
+  );
+  const setPage = useCallback(
+    (page: number) =>
+      void navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) }),
+    [navigate],
+  );
+
+  const sectionOptions = [
+    { value: NO_SECTION, label: "No section" },
+    ...sections.map((s) => ({
+      value: s.id,
+      label: s.grade === null ? `SNED · ${s.name}` : `${gradeLabel(s.grade)} · ${s.name}`,
+    })),
+  ];
+
+  const { q, grade, status, section, type } = search;
+  const filtered = Boolean(q) || [grade, status, section, type].some((v) => v !== undefined);
 
   return (
     <>
       <PageHeader
         title="Enrollment"
-        description={`SY ${year.name} · ${rows.length} of ${enrollments.length} enrollment${enrollments.length === 1 ? "" : "s"}. Enroll a learner from their student page.`}
+        description={`School year ${year.name} · ${data.total.toLocaleString()}${filtered ? " matching" : ""} enrollment${data.total === 1 ? "" : "s"}. Enroll a learner from their student page.`}
       />
-      <div className="mb-4 flex flex-wrap items-end gap-4">
-        <div className="grid w-48 gap-2">
-          <Label htmlFor="filter-grade">Grade</Label>
-          <div className="flex gap-1">
-            <GradeSelect
-              id="filter-grade"
-              value={grade}
-              placeholder="All grades"
-              onChange={(g) => void navigate({ search: (s) => ({ ...s, grade: g }) })}
+      <DataTable
+        label="Enrollments"
+        storageKey="enrollments"
+        columns={columns}
+        rows={data.rows}
+        total={data.total}
+        rowId={(e) => e.id}
+        rowLabel={(e) => `${e.student.first_name} ${e.student.last_name}`}
+        page={params.page}
+        size={params.size}
+        sort={params.sort}
+        onSortChange={(sort) => setFilters({ sort })}
+        onPageChange={setPage}
+        onSizeChange={(size) => setFilters({ size: size === defaultPageSize ? undefined : size })}
+        selectionKey={JSON.stringify([q, grade, status, section, type])}
+        toolbar={
+          <>
+            <SearchInput
+              label="Search enrollments"
+              placeholder="Search learner or LRN"
+              value={q ?? ""}
+              onChange={setQuery}
+              suggest={{
+                key: ["enrollments", year.id],
+                fetch: (term) => suggestEnrolledLearners(year.id, term),
+              }}
             />
-            {grade !== undefined && (
-              <Button
-                variant="ghost"
-                onClick={() => void navigate({ search: (s) => ({ ...s, grade: undefined }) })}
-              >
-                Clear
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="grid w-48 gap-2">
-          <Label htmlFor="filter-status">Status</Label>
-          <Select
-            value={status ?? ALL}
-            onValueChange={(v) =>
-              void navigate({ search: (s) => ({ ...s, status: v === ALL ? undefined : v }) })
-            }
-          >
-            <SelectTrigger id="filter-status" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All statuses</SelectItem>
-              {Object.entries(enrollmentStatuses).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      <Card className="py-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Learner</TableHead>
-              <TableHead>Grade</TableHead>
-              <TableHead>Section</TableHead>
-              <TableHead>Reg. no.</TableHead>
-              <TableHead>New/Old</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-24" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
-                  No enrollments match.
-                </TableCell>
-              </TableRow>
-            )}
-            {rows.map((e) => (
-              <TableRow key={e.id}>
-                <TableCell>
-                  {e.student && (
-                    <Link
-                      to="/students/$studentId"
-                      params={{ studentId: e.student.id }}
-                      className="font-medium hover:underline"
-                    >
-                      {listName(e.student)}
-                    </Link>
-                  )}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {gradeLabel(e.grade)}
-                  {e.strand && ` · ${strands[e.strand as keyof typeof strands] ?? e.strand}`}
-                </TableCell>
-                <TableCell>
-                  {e.section?.name ?? "—"}
-                  {e.sned_section && (
-                    <span className="text-muted-foreground"> + SNED {e.sned_section.name}</span>
-                  )}
-                </TableCell>
-                <TableCell className="font-mono text-xs">{e.registration_number ?? "—"}</TableCell>
-                <TableCell>
-                  {studentTypes[e.student_type as keyof typeof studentTypes] ?? e.student_type}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={e.status} />
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Edit enrollment"
-                    onClick={() => setEditing(e)}
-                  >
-                    <Pencil />
-                  </Button>
-                  <ConfirmDelete
-                    title="Remove enrollment?"
-                    description="The enrollment for this school year will be permanently removed. The student record is kept."
-                    onConfirm={() => deleteEnrollment.mutate(e.id)}
-                    trigger={
-                      <Button variant="ghost" size="icon" aria-label="Delete enrollment">
-                        <Trash2 />
-                      </Button>
+            <ResetFilters
+              disabled={!filtered}
+              onReset={() =>
+                setFilters({
+                  q: undefined,
+                  grade: undefined,
+                  status: undefined,
+                  section: undefined,
+                  type: undefined,
+                })
+              }
+            />
+            <FilterSelect
+              label="Grade"
+              value={grade === undefined ? undefined : String(grade)}
+              options={gradeOptions}
+              onChange={(v) => setFilters({ grade: v === undefined ? undefined : Number(v) })}
+            />
+            <FilterSelect
+              label="Section"
+              value={section}
+              options={sectionOptions}
+              onChange={(v) => setFilters({ section: v })}
+            />
+            <FilterSelect
+              label="Status"
+              value={status}
+              options={toOptions(enrollmentStatuses)}
+              onChange={(v) => setFilters({ status: v })}
+            />
+            <FilterSelect
+              label="New/Old"
+              value={type}
+              options={toOptions(studentTypes)}
+              onChange={(v) => setFilters({ type: v as EnrollmentsSearch["type"] })}
+            />
+          </>
+        }
+        bulkActions={(ids, clear) => (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" disabled={setStatus.isPending}>
+                  Set status
+                  <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {Object.entries(enrollmentStatuses).map(([value, label]) => (
+                  <DropdownMenuItem
+                    key={value}
+                    onSelect={() =>
+                      setStatus.mutate(
+                        { ids, status: value as EnrollmentStatus },
+                        { onSuccess: clear },
+                      )
                     }
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+                  >
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ConfirmDelete
+              title={`Remove ${ids.length} enrollment${ids.length === 1 ? "" : "s"}?`}
+              description="These enrollments for this school year will be permanently removed. The student records are kept."
+              onConfirm={() => deleteEnrollments.mutate(ids, { onSuccess: clear })}
+              trigger={
+                <Button variant="destructive" size="sm" disabled={deleteEnrollments.isPending}>
+                  <Trash2 />
+                  Remove
+                </Button>
+              }
+            />
+          </>
+        )}
+        rowActions={(e) => (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Edit enrollment of ${listName(e.student)}`}
+              onClick={() => setEditing(e)}
+            >
+              <Pencil />
+            </Button>
+            <ConfirmDelete
+              title="Remove enrollment?"
+              description="The enrollment for this school year will be permanently removed. The student record is kept."
+              onConfirm={() => deleteEnrollment.mutate(e.id)}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove enrollment of ${listName(e.student)}`}
+                >
+                  <Trash2 />
+                </Button>
+              }
+            />
+          </>
+        )}
+        empty={
+          filtered
+            ? "No enrollments match these filters."
+            : "No enrollments yet. Enroll a learner from their student page."
+        }
+      />
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit enrollment</DialogTitle>
-            <DialogDescription>{editing?.student && listName(editing.student)}</DialogDescription>
+            <DialogDescription>{editing && listName(editing.student)}</DialogDescription>
           </DialogHeader>
           {editing && (
             <EnrollmentForm

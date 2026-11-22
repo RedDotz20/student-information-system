@@ -175,6 +175,29 @@ UI had switched over.
 - **Tests:** `contract_legacy_test.sql`.
 - **This cannot be undone.** On a hosted database, take a backup before `pnpm db:push`. See [Deployment](./08-deployment-strategy.md#rollback).
 
+## Phase 9 — Sidebar and server-side tables (uncommitted)
+
+**Why:** the top navbar ran out of room at ten sections, and the list pages loaded every row into
+the browser before filtering. Large schools need the database to do the searching and paging.
+
+- **Shell:** a fixed sidebar (`src/components/app-sidebar.tsx`) replaces the top navbar. It groups
+  pages under Learners, Academics, School and Data, and shows the school name and current school
+  year. Below the `lg` breakpoint it becomes a top bar with a slide-in drawer. It is hidden in print.
+- **Theme:** new tokens in `src/index.css`: "pisara" green for the sidebar and primary actions, a cool
+  paper canvas, and a highlighter yellow (`--highlight`) for selected rows. Light and dark values.
+- **Tables:** `src/components/data-table/` holds a shared table with search, filters, sortable
+  headers, multi-select with bulk actions, a columns menu (remembered per browser) and pagination.
+  All list state lives in the URL, so a filtered view can be bookmarked or shared.
+- **Server-side:** Students, Enrollment, Personnel and Sections fetch one page at a time with
+  `count: "exact"` and `.range()`. Search, filters and sort run in PostgREST. Search matches every
+  word ("dela cruz juan"). The full-list queries stay for reports and pickers.
+- **Search suggestions:** each list's search box suggests up to 8 matching records from the
+  database as you type (arrow keys and Enter to pick). A "Reset filters" button sits next to it.
+- **Paging:** 10 rows per page by default; 10, 25, 50 or 100 to choose from.
+- **Bulk actions:** delete students; set status or remove enrollments; set status or delete
+  personnel; delete sections. Selection clears when the search or filters change.
+- **Tests:** `list-params.test.ts` (URL params, sort parsing, paging, search filters).
+
 ## Open items after phase 8
 
 | Item | Owner |
@@ -184,3 +207,4 @@ UI had switched over.
 | Confirm what workbook "Sheet1" tracks | Registrar |
 | SNED-only learners (no regular homeroom) are not supported | Backlog |
 | No per-subject teacher on the SF9 | Backlog |
+| Name search uses `ilike '%…%'` with no trigram index; add `pg_trgm` indexes before rosters grow large | Backlog |

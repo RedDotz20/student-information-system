@@ -1,4 +1,5 @@
-import { sanitizeSearch, supabase, unwrap, unwrapMaybe } from "@/lib/supabase";
+import { pageRange, type Sort } from "@/components/data-table/list-params";
+import { searchFilters, supabase, unwrap, unwrapMaybe, unwrapPage } from "@/lib/supabase";
 import type { Tables, TablesInsert } from "@/types/database.types";
 import { type Sex, type StudentFormValues, sexes } from "./schema";
 
@@ -44,25 +45,62 @@ export function toFormValues(s: Student): Omit<StudentFormValues, "sex"> & { sex
   };
 }
 
-/** Students with their enrollment in `schoolYearId` (an empty array when not enrolled). */
-export async function listStudents(schoolYearId: string, search = "") {
+export const studentSortKeys = ["last_name", "first_name", "lrn", "sex", "date_of_birth"] as const;
+export type StudentSortKey = (typeof studentSortKeys)[number];
+
+export type StudentListParams = {
+  q: string;
+  /** Grade of the enrollment in the school year. */
+  grade?: number;
+  /** Enrollment status in the school year, or "none" for learners not enrolled in it. */
+  status?: string;
+  sex?: string;
+  studentType?: string;
+  sort: Sort<StudentSortKey>;
+  page: number;
+  size: number;
+};
+
+/** One page of students, filtered, searched and sorted by the database. */
+export async function listStudentsPage(schoolYearId: string, params: StudentListParams) {
+  const { from, to } = pageRange(params.page, params.size);
   let query = supabase
     .from("students")
     .select(
       "*, enrollments(id, grade, status, student_type, registration_number, section:sections!section_id(name)), student_documents(type, for_grade, copy, status)",
+      { count: "exact" },
     )
-    .eq("enrollments.school_year_id", schoolYearId)
-    .order("last_name")
-    .order("first_name");
-  const term = sanitizeSearch(search);
-  if (term) {
-    query = query.or(
-      ["first_name", "middle_name", "last_name", "lrn"]
-        .map((col) => `${col}.ilike.%${term}%`)
-        .join(","),
-    );
+    .eq("enrollments.school_year_id", schoolYearId);
+
+  if (params.status === "none") {
+    // No enrollment in this school year; grade and type filters can't apply.
+    query = query.is("enrollments", null);
+  } else {
+    const filtersEnrollment =
+      params.grade !== undefined || params.status !== undefined || params.studentType !== undefined;
+    if (params.grade !== undefined) query = query.eq("enrollments.grade", params.grade);
+    if (params.status) query = query.eq("enrollments.status", params.status);
+    if (params.studentType) query = query.eq("enrollments.student_type", params.studentType);
+    // Embedded filters only trim the embed; this drops students left with no matching enrollment.
+    if (filtersEnrollment) query = query.not("enrollments", "is", null);
   }
-  return unwrap(await query);
+  if (params.sex) query = query.eq("sex", params.sex);
+  for (const filter of searchFilters(params.q, ["first_name", "middle_name", "last_name", "lrn"])) {
+    query = query.or(filter);
+  }
+
+  const { key, desc } = params.sort;
+  query = query.order(key, { ascending: !desc, nullsFirst: false });
+  if (key !== "last_name") query = query.order("last_name");
+  if (key !== "first_name") query = query.order("first_name");
+  // Unique tiebreaker keeps rows from repeating or vanishing between pages.
+  return unwrapPage(await query.order("id").range(from, to));
+}
+
+export type StudentListRow = Awaited<ReturnType<typeof listStudentsPage>>["rows"][number];
+
+export async function deleteStudents(ids: string[]) {
+  unwrap(await supabase.from("students").delete().in("id", ids));
 }
 
 export async function getStudent(id: string) {
@@ -89,4 +127,21 @@ export async function updateStudent(id: string, values: StudentFormValues) {
 
 export async function deleteStudent(id: string) {
   unwrap(await supabase.from("students").delete().eq("id", id));
+}
+
+/** At most this many search suggestions are fetched. */
+const SUGGESTIONS = 8;
+
+/** Search-box suggestions: learners whose name or LRN matches every typed word. */
+export async function suggestStudents(term: string) {
+  let query = supabase.from("students").select("last_name, first_name, middle_name, lrn");
+  for (const filter of searchFilters(term, ["first_name", "middle_name", "last_name", "lrn"])) {
+    query = query.or(filter);
+  }
+  const rows = unwrap(await query.order("last_name").order("first_name").limit(SUGGESTIONS));
+  return rows.map((s) => ({
+    value: `${s.last_name} ${s.first_name}`,
+    label: `${s.last_name.toUpperCase()}, ${s.first_name}`,
+    hint: s.lrn ? `LRN ${s.lrn}` : undefined,
+  }));
 }
