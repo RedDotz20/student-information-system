@@ -170,6 +170,8 @@ describe("buildImportPlan", () => {
       summary: summary.sheet,
       confirmation: confirmation.sheet,
       escGrantees: escGrantees.sheet,
+      lisIssues: null,
+      newStudents: null,
       personnel: [],
     });
   });
@@ -305,6 +307,136 @@ describe("personnel sheets", () => {
     expect(withStaff.sheetsFound.personnel).toEqual(["EMAIL LIST OF TEACHERS", "MEMO SIGNATURE"]);
     expect(toImportPayload(withStaff).staff).toEqual([
       expect.objectContaining({ last_name: "REYES", designation: "Teacher" }),
+    ]);
+  });
+});
+
+describe("workbook edge cases", () => {
+  const cancellation = "CANCELLATION OF ENROLMENT-07/08/2026";
+  const sheets: Sheet[] = [
+    {
+      sheet: "MASTER LIST SY 2026-2027",
+      data: [
+        header,
+        masterRow(1, "INDIA", "Ivy", "G8", "F", "200000000001", { remarks: "ESC-Private" }),
+        masterRow(2, "JULIET", "Jo", "G11", "F", "200000000002", { remarks: "VMS-Private" }),
+        masterRow(3, "KILO", "Kai", "G9", "M", "200000000003", {
+          submitted: "PSA/SF9",
+          needed: "SF10-G8",
+        }),
+        [null, cancellation],
+        masterRow(1, "LIMA", "Lu", "K", "M", null, { note: cancellation }),
+        masterRow(2, "MIKE", "Mo", "G11", "M", "200000000005"),
+        [],
+        masterRow(341, "NOVEMBER", "Nia", "G2", "F", "200000000006"),
+      ],
+    },
+    {
+      sheet: "LEVEL-SECTION",
+      data: [
+        ["GRADE 8 - JERUSALEM"],
+        [
+          1,
+          "INDIA, Ivy",
+          "G8",
+          "F",
+          200000000001,
+          "ESC-Private",
+          "complete",
+          "PSA",
+          "SF9",
+          "ESC App",
+          null,
+          "ENCODED",
+        ],
+        ["GRADE 11 - TIMOTHY"],
+        [1, "JULIET, Jo", "G11", "F", 200000000002, "VMS-Private", "STEM", "PSA", "SF9", "SHS App"],
+      ],
+    },
+    {
+      sheet: "LIS ISSUE",
+      data: [
+        ["LIS CONCERN"],
+        ["No", "Learner", "L", "S", "LRN #", null, "LIS REMARKS"],
+        [4, "KILO, Kai, Middle", "G9", "M", 200000000003, null, null, "NO SF10 SUBMITTED"],
+        [5, "JULIET, Jo", "G11", "F", 200000000002, "SNED", "NOT YET ENROL IN LIS", "LIS DISABLE"],
+        [2, "PAPA, Pia", "G9", "M", null, "ESC VERIFY"],
+      ],
+    },
+    {
+      sheet: "NEW STUDENTS-incomplete documen",
+      data: [
+        ["List of NEW Students"],
+        header,
+        masterRow(1, "KILO", "Kai", "G9", "M", "200000000003", { submitted: "PSA / SF9 / SF10" }),
+        masterRow(2, "INDIA", "Ivy", "G8", "F", "200000000001"),
+        masterRow(3, "OSCAR", "Oz", "G1", "M", null),
+      ],
+    },
+  ];
+  const edge = buildImportPlan(sheets, new Date(2026, 10, 21));
+  const learner = (last: string) => edge.students.find((s) => s.last_name === last);
+
+  it("cancels every learner under a cancellation heading, not only those with a note", () => {
+    expect(edge.students.map((s) => s.last_name)).toEqual([
+      "INDIA",
+      "JULIET",
+      "KILO",
+      "LIMA",
+      "MIKE",
+      "NOVEMBER",
+    ]);
+    expect(learner("LIMA")).toMatchObject({ cancelled_on: "2026-07-08", skip: false });
+    expect(learner("MIKE")).toMatchObject({ cancelled_on: "2026-07-08", skip: false });
+    expect(learner("KILO")?.cancelled_on).toBeNull();
+    // A blank row ends the block: a learner appended below it stays enrolled.
+    expect(learner("NOVEMBER")?.cancelled_on).toBeNull();
+  });
+
+  it("takes ESC and voucher ticks from the section lists", () => {
+    expect(learner("INDIA")).toMatchObject({
+      subsidy_application_submitted: true,
+      subsidy_encoded: true,
+    });
+    expect(learner("JULIET")).toMatchObject({
+      subsidy_application_submitted: true,
+      subsidy_encoded: false,
+    });
+    expect(learner("KILO")?.subsidy_application_submitted).toBe(false);
+  });
+
+  it("reads the LIS ISSUE sheet", () => {
+    expect(edge.sheetsFound.lisIssues).toBe("LIS ISSUE");
+    expect(learner("KILO")).toMatchObject({
+      lis_status: "issue",
+      lis_remarks: "NO SF10 SUBMITTED",
+    });
+    expect(learner("JULIET")).toMatchObject({
+      lis_status: "not_enrolled",
+      lis_remarks: "SNED / NOT YET ENROL IN LIS / LIS DISABLE",
+    });
+    expect(learner("INDIA")).toMatchObject({ lis_status: null, lis_remarks: null });
+    expect(edge.reconciliation.unmatchedListed).toContainEqual({
+      list: "LIS issues",
+      name: "PAPA, Pia",
+      row: 5,
+    });
+    expect(toImportPayload(edge).students[2].enrollment).toMatchObject({
+      lis_status: "issue",
+      lis_remarks: "NO SF10 SUBMITTED",
+    });
+  });
+
+  it("reports where the NEW STUDENTS sheet disagrees with the master list", () => {
+    expect(edge.sheetsFound.newStudents).toBe("NEW STUDENTS-incomplete documen");
+    expect(edge.reconciliation.documentConflicts).toEqual([
+      {
+        name: "KILO, Kai",
+        row: 3,
+        problem:
+          "master list row 4: submitted: PSA Birth Certificate, SF9 (Report Card); to submit: SF10 (Permanent Record) (Grade 8) — this sheet: submitted: PSA Birth Certificate, SF10 (Permanent Record), SF9 (Report Card); to submit: none",
+      },
+      { name: "OSCAR, Oz", row: 5, problem: "Not on the master list" },
     ]);
   });
 });

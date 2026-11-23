@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, email) values ('11111111-1111-4111-8111-111111111111', 'staff@test.local');
 insert into public.staff (user_id) values ('11111111-1111-4111-8111-111111111111');
@@ -57,6 +57,21 @@ select results_eq(
      where student_id = '33333333-3333-4333-8333-333333333333' $$,
   $$ values (true, 'issue', 'No SF10') $$,
   'a re-import keeps the encoded flag and LIS notes'
+);
+
+-- A workbook that lists the learner on its LIS ISSUE sheet updates the LIS notes.
+select public.import_school_year('77777777-7777-4777-8777-777777777777', (
+  select jsonb_set(
+    body, '{students,0,enrollment}',
+    body #> '{students,0,enrollment}'
+      || '{"lis_status": "not_enrolled", "lis_remarks": "NOT YET ENROL IN LIS"}'
+  ) from payload
+));
+select results_eq(
+  $$ select lis_status, lis_remarks from public.enrollments
+     where student_id = '33333333-3333-4333-8333-333333333333' $$,
+  $$ values ('not_enrolled', 'NOT YET ENROL IN LIS') $$,
+  'the import records LIS status and remarks from the workbook'
 );
 select isnt_empty(
   $$ select 1 from public.audit_log where table_name = 'enrollments'

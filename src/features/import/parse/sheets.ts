@@ -107,20 +107,26 @@ export function findHeaderRow(data: readonly Row[]) {
 
 const cancellationPattern = /cancel/i;
 
-function parseCancellation(cells: readonly Cell[], issues: Issue[]): string | null {
-  const note = cells.map(text).find((v) => v && cancellationPattern.test(v));
-  if (!note) return null;
+/** "CANCELLATION OF ENROLMENT-07/08/2026" → "2026-07-08", or null when there is no valid date. */
+function cancellationDate(note: string): string | null {
   const match = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(note);
-  if (!match) {
-    issues.push({
-      level: "warning",
-      message: `"${note}" has no date; enrollment kept as enrolled`,
-    });
-    return null;
-  }
+  if (!match) return null;
   // Philippine forms write month/day/year.
   const iso = `${match[3]}-${match[1].padStart(2, "0")}-${match[2].padStart(2, "0")}`;
   return Number.isNaN(Date.parse(iso)) ? null : iso;
+}
+
+const undatedCancellation = (note: string): Issue => ({
+  level: "warning",
+  message: `"${note}" has no date; enrollment kept as enrolled`,
+});
+
+function parseCancellation(cells: readonly Cell[], issues: Issue[]): string | null {
+  const note = cells.map(text).find((v) => v && cancellationPattern.test(v));
+  if (!note) return null;
+  const date = cancellationDate(note);
+  if (!date) issues.push(undatedCancellation(note));
+  return date;
 }
 
 function cleanPhone(cell: Cell, issues: Issue[]) {
@@ -144,11 +150,22 @@ export function parseMasterList(sheet: Sheet, maxBirthYear: number): MasterRow[]
     0,
   );
   const at = (row: Row, column: number) => (column >= 0 ? row[column] : null);
+  // A "CANCELLATION OF ENROLMENT-07/08/2026" line in the surname column heads a block of
+  // cancelled learners; only some of them repeat the note on their own row. A blank row ends the
+  // block, so learners appended later are not cancelled by mistake.
+  let cancelledBlock: { note: string; date: string | null } | null = null;
 
   return sheet.data.slice(headerIndex + 1).flatMap((row, i): MasterRow[] => {
     const last = text(at(row, columns.last));
     const first = text(at(row, columns.first));
-    if (!last && !first) return [];
+    if (!last && !first) {
+      cancelledBlock = null;
+      return [];
+    }
+    if (last && !first && cancellationPattern.test(last)) {
+      cancelledBlock = { note: last, date: cancellationDate(last) };
+      return [];
+    }
     const issues: Issue[] = [];
     const take = <T>(parsed: { value: T | null; issue?: string }, level: Issue["level"]) => {
       if (parsed.issue) issues.push({ level, message: parsed.issue });
@@ -172,7 +189,11 @@ export function parseMasterList(sheet: Sheet, maxBirthYear: number): MasterRow[]
       });
     }
     const remarks = text(at(row, columns.remarks));
-    const cancelled_on = parseCancellation(row.slice(lastHeader + 1), issues);
+    let cancelled_on = parseCancellation(row.slice(lastHeader + 1), issues);
+    if (!cancelled_on && cancelledBlock) {
+      cancelled_on = cancelledBlock.date;
+      if (!cancelled_on) issues.push(undatedCancellation(cancelledBlock.note));
+    }
     const submitted = parseDocuments(at(row, columns.submitted), "submitted");
     const needed = parseDocuments(at(row, columns.needed), "missing");
     for (const part of [...submitted.unknown, ...needed.unknown]) {
@@ -233,6 +254,8 @@ export type SectionMember = {
   grade: number | null;
   lrn: string | null;
   strand: ReturnType<typeof parseStrand>;
+  /** Every non-empty cell of the row, upper case, for the ESC / voucher requirement flags. */
+  cells: string[];
 };
 
 const headingPattern = /^(NURSERY|KINDER(?:GARTEN)?|SNED|GRADE\s*\d{1,2})\s*-\s*(.+)$/i;
@@ -246,6 +269,8 @@ function headingGrade(level: string): number | null {
 }
 
 const afterColon = (value: string) => text(value.replace(/^[^:]*:?/, "")) ?? null;
+
+const upperCells = (row: Row) => row.map((c) => text(c)?.toUpperCase() ?? "").filter(Boolean);
 
 /** The LEVEL-SECTION sheet: one block per section with adviser, room, time and learners. */
 export function parseSectionBlocks(sheet: Sheet): SectionBlock[] {
@@ -262,6 +287,7 @@ export function parseSectionBlocks(sheet: Sheet): SectionBlock[] {
         grade: parseLevel(row[2]),
         lrn: parseLrn(row[4]).value,
         strand: parseStrand(row[6]) ?? parseStrand(row[5]),
+        cells: upperCells(row),
       });
       return;
     }
@@ -353,6 +379,8 @@ export type ListedLearner = {
   lrn: string | null;
   /** Every non-empty cell of the row, upper case, for sheet-specific flags. */
   cells: string[];
+  /** Non-empty cells after the LRN column, as written (remarks, contact numbers). */
+  notes: string[];
 };
 
 /** Numbered rows with "SURNAME, First, Middle" in the second column (confirmation, ESC lists). */
@@ -367,7 +395,11 @@ export function parseNumberedList(sheet: Sheet): ListedLearner[] {
         last_name: name.last_name,
         first_name: name.first_name,
         lrn: parseLrn(row[4]).value,
-        cells: row.map((c) => text(c)?.toUpperCase() ?? "").filter(Boolean),
+        cells: upperCells(row),
+        notes: row
+          .slice(5)
+          .map(text)
+          .filter((v) => v !== null),
       },
     ];
   });
