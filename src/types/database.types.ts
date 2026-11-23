@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"staff": {
                   Row: {
-                    "created_at": string,"user_id": string
+                    "created_at": string,"is_admin": boolean,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"user_id": string
+                    "created_at"?: string,"is_admin"?: boolean,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"user_id"?: string
+                    "created_at"?: string,"is_admin"?: boolean,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -312,14 +312,23 @@ isOneToOne: false
             "copy_subjects":
 { Args: { "p_from_grade": number,"p_from_year": string,"p_to_grade": number,"p_to_year": string }; Returns: number
                            },
+"export_backup":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "import_school_year":
 { Args: { "p_payload": Json,"p_school_year_id": string }; Returns: Json
                            },
 "import_staff_members":
 { Args: { "p_staff": Json }; Returns: number
                            },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"restore_backup":
+{ Args: { "p_backup": Json,"p_mode": string }; Returns: Json
                            },
 "rollover_school_year":
 { Args: { "p_from": string,"p_to": string }; Returns: Json

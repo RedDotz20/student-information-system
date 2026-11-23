@@ -4,6 +4,7 @@ import {
   BookOpenCheck,
   CalendarRange,
   ClipboardCheck,
+  DatabaseBackup,
   FileChartColumn,
   FileCheck,
   GraduationCap,
@@ -26,7 +27,13 @@ import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { ThemeMenu } from "@/features/theme/ThemeMenu";
 import { supabase } from "@/lib/supabase";
 
-type NavItem = { to: LinkProps["to"]; label: string; icon: LucideIcon; exact?: boolean };
+type NavItem = {
+  to: LinkProps["to"];
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  adminOnly?: boolean;
+};
 
 const navGroups: { label?: string; items: NavItem[] }[] = [
   { items: [{ to: "/", label: "Dashboard", icon: LayoutDashboard, exact: true }] },
@@ -58,12 +65,19 @@ const navGroups: { label?: string; items: NavItem[] }[] = [
     label: "Data",
     items: [
       { to: "/import", label: "Import", icon: Upload },
+      { to: "/backup", label: "Backup & restore", icon: DatabaseBackup, adminOnly: true },
       { to: "/settings", label: "Settings", icon: Settings },
     ],
   },
 ];
 
-function SidebarContent({ email, onNavigate }: { email: string; onNavigate?: () => void }) {
+type SidebarProps = { email: string; isAdmin: boolean };
+
+function SidebarContent({
+  email,
+  isAdmin,
+  onNavigate,
+}: SidebarProps & { onNavigate?: () => void }) {
   // Non-blocking: the shell renders before these resolve.
   const { data: profile } = useQuery(schoolProfileQueryOptions());
   const { data: year } = useQuery({ ...currentSchoolYearQueryOptions(), retry: false });
@@ -93,23 +107,25 @@ function SidebarContent({ email, onNavigate }: { email: string; onNavigate?: () 
               </p>
             )}
             <ul className="grid gap-0.5">
-              {group.items.map(({ to, label, icon: Icon, exact }) => (
-                <li key={label}>
-                  <Link
-                    to={to}
-                    onClick={onNavigate}
-                    activeOptions={{ exact: exact ?? false }}
-                    className="group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-sidebar-foreground/80 text-sm outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
-                  >
-                    <span
-                      aria-hidden
-                      className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-sidebar-primary opacity-0 group-data-[status=active]:opacity-100"
-                    />
-                    <Icon className="size-4 shrink-0 opacity-80" />
-                    {label}
-                  </Link>
-                </li>
-              ))}
+              {group.items
+                .filter((item) => isAdmin || !item.adminOnly)
+                .map(({ to, label, icon: Icon, exact }) => (
+                  <li key={label}>
+                    <Link
+                      to={to}
+                      onClick={onNavigate}
+                      activeOptions={{ exact: exact ?? false }}
+                      className="group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-sidebar-foreground/80 text-sm outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                    >
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-sidebar-primary opacity-0 group-data-[status=active]:opacity-100"
+                      />
+                      <Icon className="size-4 shrink-0 opacity-80" />
+                      {label}
+                    </Link>
+                  </li>
+                ))}
             </ul>
           </div>
         ))}
@@ -137,13 +153,13 @@ function SidebarContent({ email, onNavigate }: { email: string; onNavigate?: () 
 }
 
 /** Fixed sidebar from `lg` up; a top bar with a slide-in drawer below that. Hidden in print. */
-export function AppSidebar({ email }: { email: string }) {
+export function AppSidebar({ email, isAdmin }: SidebarProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-sidebar-border border-r lg:block print:hidden">
-        <SidebarContent email={email} />
+        <SidebarContent email={email} isAdmin={isAdmin} />
       </aside>
 
       <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b bg-sidebar px-2 text-sidebar-foreground lg:hidden print:hidden">
@@ -165,7 +181,7 @@ export function AppSidebar({ email }: { email: string }) {
               <DialogPrimitive.Description className="sr-only">
                 Go to a section of the system.
               </DialogPrimitive.Description>
-              <SidebarContent email={email} onNavigate={() => setOpen(false)} />
+              <SidebarContent email={email} isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
         </DialogPrimitive.Root>

@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedBackupRouteImport } from './routes/_authed/backup'
 import { Route as AuthedDocumentsRouteImport } from './routes/_authed/documents'
 import { Route as AuthedGradesRouteImport } from './routes/_authed/grades'
 import { Route as AuthedImportRouteImport } from './routes/_authed/import'
@@ -63,6 +64,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedBackupRoute = AuthedBackupRouteImport.update({
+  id: '/backup',
+  path: '/backup',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedDocumentsRoute = AuthedDocumentsRouteImport.update({
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/backup': typeof AuthedBackupRoute
   '/documents': typeof AuthedDocumentsRoute
   '/grades': typeof AuthedGradesRoute
   '/import': typeof AuthedImportRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/backup': typeof AuthedBackupRoute
   '/documents': typeof AuthedDocumentsRoute
   '/grades': typeof AuthedGradesRoute
   '/import': typeof AuthedImportRoute
@@ -229,6 +237,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authed/backup': typeof AuthedBackupRoute
   '/_authed/documents': typeof AuthedDocumentsRoute
   '/_authed/grades': typeof AuthedGradesRoute
   '/_authed/import': typeof AuthedImportRoute
@@ -259,6 +268,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/reset-password'
+    | '/backup'
     | '/documents'
     | '/grades'
     | '/import'
@@ -285,6 +295,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/reset-password'
+    | '/backup'
     | '/documents'
     | '/grades'
     | '/import'
@@ -313,6 +324,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/reset-password'
+    | '/_authed/backup'
     | '/_authed/documents'
     | '/_authed/grades'
     | '/_authed/import'
@@ -386,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/backup': {
+      id: '/_authed/backup'
+      path: '/backup'
+      fullPath: '/backup'
+      preLoaderRoute: typeof AuthedBackupRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/documents': {
@@ -532,6 +551,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedBackupRoute: typeof AuthedBackupRoute
   AuthedDocumentsRoute: typeof AuthedDocumentsRoute
   AuthedGradesRoute: typeof AuthedGradesRoute
   AuthedImportRoute: typeof AuthedImportRoute
@@ -556,6 +576,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedBackupRoute: AuthedBackupRoute,
   AuthedDocumentsRoute: AuthedDocumentsRoute,
   AuthedGradesRoute: AuthedGradesRoute,
   AuthedImportRoute: AuthedImportRoute,

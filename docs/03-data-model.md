@@ -99,7 +99,7 @@ A staff directory, **not logins**. It holds:
 Only active staff appear in the adviser picker. A resigned adviser who is already linked to a section stays visible.
 
 ### `staff`
-The list of logins allowed to use the app (`user_id` → `auth.users`). It cannot be reached through the Data API. See [Security](./09-security-strategy.md#access-model).
+The list of logins allowed to use the app (`user_id` → `auth.users`), with `is_admin` for those who may back up and restore. It cannot be reached through the Data API. See [Security](./09-security-strategy.md#access-model).
 
 ## Grades (SF9)
 

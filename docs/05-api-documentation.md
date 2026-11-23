@@ -54,9 +54,27 @@ Every RPC below is `security invoker`, so RLS still applies. Each one checks `is
 `is_staff()` itself and `set_current_school_year()`, which relies on RLS.
 
 ### `is_staff`
-`is_staff() → boolean`. The only `security definer` function a client can call. It reports whether
+`is_staff() → boolean`. A `security definer` function. It reports whether
 `auth.uid()` is in `public.staff`. Anon callers get `42501`. The route guard uses it to choose
 between the app and `/no-access`.
+
+### `is_admin`
+`is_admin() → boolean`. Like `is_staff`, but also requires `public.staff.is_admin`. It gates backup and
+restore, and the route guard uses it to show the **Backup & restore** page.
+
+### `export_backup`
+`export_backup() → jsonb`. Administrators only (`42501` otherwise). Returns every record in one snapshot:
+`{ format: "sis-backup", version: 1, exported_at, school_profile, tables: { <table>: [rows] } }`.
+Logins, the audit log and storage files are not included.
+
+### `restore_backup`
+`restore_backup(p_backup jsonb, p_mode text) → jsonb`. Administrators only. One transaction.
+- **`replace`:** deletes every backed-up table, then inserts the backup.
+- **`merge`:** upserts on `id`. The backup's values win; rows only in the database stay; unchanged rows are skipped. The database keeps its current school year.
+- **Checks:** `22023` for a wrong format, version or mode, an unknown table, or a column the database no longer has. Columns missing from an older backup take their defaults.
+- **Rejected rows:** a unique, foreign-key or check violation aborts everything with `P0001` and a message naming the table and value.
+- **`security definer`:** RLS inside the per-row triggers made large restores time out. `is_admin()` is checked first. Both backup functions set `statement_timeout = 5min`.
+- **Result:** `{ <table>: rows written }`.
 
 ### `set_current_school_year`
 `set_current_school_year(p_id uuid) → void`. Makes `p_id` the only current year. Raises `P0002` if the year does not exist.

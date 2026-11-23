@@ -22,7 +22,7 @@ Personal data of **minors** and **employees**, covered by the Philippine Data Pr
   - The policy is `for all to authenticated using ((select public.is_staff())) with check (…)`.
   - `audit_log` can only be read. `school_profile` can only be read and updated.
   - All privileges are revoked from `anon`.
-- **No roles.** Every staff member has full access. This is deliberate: the registrar is the main user, and teachers do not log in. If teachers ever get logins, add roles first. Until then, granting a login means granting access to everything.
+- **One extra role: administrator.** Every staff member has full access to records. `public.staff.is_admin` additionally allows backup and restore, checked by `is_admin()` (`security definer`, fixed `search_path`) at the start of `export_backup` and `restore_backup`. If teachers ever get logins, add proper roles first.
 - **Managing staff.** The `staff` table cannot be reached through the Data API. Only an administrator, in the SQL editor or with the service role, can add or remove staff. See the README "Access control" section.
 - **The UI follows the database.** The `_authed` route guard sends non-staff users to `/no-access`. This is only for the user's convenience: RLS is what actually enforces access.
 
@@ -63,7 +63,7 @@ Personal data of **minors** and **employees**, covered by the Philippine Data Pr
 ## Security checklist for a change
 
 1. Does every new table enable RLS with the `is_staff()` policy, revoke `anon`, and add the audit trigger?
-2. Is every new RPC `security invoker`, with an `is_staff()` check?
+2. Is every new RPC `security invoker`, with an `is_staff()` check? (Exception: `restore_backup` is `security definer` for speed and checks `is_admin()` first.)
 3. Is there a pgTAP test that proves anon and non-staff users are refused?
 4. Is all new input validated in Zod and also constrained in the database?
 5. Is no real personal data present in the change's fixtures, screenshots or logs?

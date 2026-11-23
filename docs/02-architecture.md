@@ -108,7 +108,7 @@ sequenceDiagram
 | Decision | Options considered | Choice | Why |
 |---|---|---|---|
 | Backend | Custom API server; Supabase | Supabase | No server to run; RLS enforces access for every client |
-| Roles | Role-based access; one staff group | One staff group (`is_staff()`) | One main user; roles would be unused work |
+| Roles | Role-based access; one staff group | One staff group (`is_staff()`), plus administrators (`is_admin()`) for backup and restore | One main user; only a whole-database restore needed a tighter gate |
 | Where rules live | App only; database | Database constraints and triggers | Rules hold for Studio, SQL and the app alike |
 | Workbook reading | `xlsx` (SheetJS on npm); `exceljs`; `read-excel-file` | `read-excel-file` | The npm `xlsx` release is outdated and has a prototype-pollution CVE; `read-excel-file` is small and enough here |
 | Workbook writing | `exceljs`; `write-excel-file` | `write-excel-file` 4.1.1, loaded only when needed | Small and keeps real dates; not in the main bundle |

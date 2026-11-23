@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { AppSidebar } from "@/components/app-sidebar";
-import { getSession, isStaffQueryOptions } from "@/features/auth/session";
+import { getSession, isAdminQueryOptions, isStaffQueryOptions } from "@/features/auth/session";
 
 /** Pathless layout: every route under `_authed/` requires a signed-in staff member. */
 export const Route = createFileRoute("/_authed")({
@@ -11,18 +11,19 @@ export const Route = createFileRoute("/_authed")({
     }
     const isStaff = await context.queryClient.ensureQueryData(isStaffQueryOptions(session.user.id));
     if (!isStaff) throw redirect({ to: "/no-access" });
-    return { session };
+    const isAdmin = await context.queryClient.ensureQueryData(isAdminQueryOptions(session.user.id));
+    return { session, isAdmin };
   },
   component: AuthedLayout,
 });
 
 function AuthedLayout() {
-  const { session } = Route.useRouteContext();
+  const { session, isAdmin } = Route.useRouteContext();
   const isNavigating = useRouterState({ select: (s) => s.status === "pending" });
 
   return (
     <div className="min-h-svh">
-      <AppSidebar email={session.user.email ?? ""} />
+      <AppSidebar email={session.user.email ?? ""} isAdmin={isAdmin} />
       <div className="lg:pl-60 print:pl-0">
         <div
           aria-hidden
