@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,12 +20,7 @@ import { useImportSchoolYear } from "@/features/import/queries";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { gradeLabel } from "@/lib/grade-levels";
 
-export const Route = createFileRoute("/_authed/import")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(currentSchoolYearQueryOptions()),
-  component: ImportPage,
-});
-
-function ImportPage() {
+export function ImportSection() {
   const { data: year } = useSuspenseQuery(currentSchoolYearQueryOptions());
   const fileId = useId();
   const [plan, setPlan] = useState<ImportPlan | null>(null);
@@ -56,11 +50,13 @@ function ImportPage() {
   const payload = plan ? toImportPayload(plan) : null;
 
   return (
-    <>
-      <PageHeader
-        title="Import workbook"
-        description={`Read the registrar's master list workbook into school year ${year.name}. Nothing is saved until you confirm.`}
-      />
+    <section className="grid gap-4">
+      <div>
+        <h2 className="font-semibold text-lg">Import workbook</h2>
+        <p className="text-muted-foreground text-sm">
+          {`Read the registrar's master list workbook into school year ${year.name}. Nothing is saved until you confirm.`}
+        </p>
+      </div>
       <div className="grid gap-6">
         <Card>
           <CardContent className="grid gap-2">
@@ -149,7 +145,7 @@ function ImportPage() {
           </>
         )}
       </div>
-    </>
+    </section>
   );
 }
 

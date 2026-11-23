@@ -18,7 +18,6 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedBackupRouteImport } from './routes/_authed/backup'
 import { Route as AuthedDocumentsRouteImport } from './routes/_authed/documents'
 import { Route as AuthedGradesRouteImport } from './routes/_authed/grades'
-import { Route as AuthedImportRouteImport } from './routes/_authed/import'
 import { Route as AuthedReportCardsRouteImport } from './routes/_authed/report-cards'
 import { Route as AuthedSchoolYearsRouteImport } from './routes/_authed/school-years'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
@@ -79,11 +78,6 @@ const AuthedDocumentsRoute = AuthedDocumentsRouteImport.update({
 const AuthedGradesRoute = AuthedGradesRouteImport.update({
   id: '/grades',
   path: '/grades',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedImportRoute = AuthedImportRouteImport.update({
-  id: '/import',
-  path: '/import',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedReportCardsRoute = AuthedReportCardsRouteImport.update({
@@ -183,7 +177,6 @@ export interface FileRoutesByFullPath {
   '/backup': typeof AuthedBackupRoute
   '/documents': typeof AuthedDocumentsRoute
   '/grades': typeof AuthedGradesRoute
-  '/import': typeof AuthedImportRoute
   '/report-cards': typeof AuthedReportCardsRoute
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
@@ -210,7 +203,6 @@ export interface FileRoutesByTo {
   '/backup': typeof AuthedBackupRoute
   '/documents': typeof AuthedDocumentsRoute
   '/grades': typeof AuthedGradesRoute
-  '/import': typeof AuthedImportRoute
   '/report-cards': typeof AuthedReportCardsRoute
   '/school-years': typeof AuthedSchoolYearsRoute
   '/settings': typeof AuthedSettingsRoute
@@ -240,7 +232,6 @@ export interface FileRoutesById {
   '/_authed/backup': typeof AuthedBackupRoute
   '/_authed/documents': typeof AuthedDocumentsRoute
   '/_authed/grades': typeof AuthedGradesRoute
-  '/_authed/import': typeof AuthedImportRoute
   '/_authed/report-cards': typeof AuthedReportCardsRoute
   '/_authed/school-years': typeof AuthedSchoolYearsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
@@ -271,7 +262,6 @@ export interface FileRouteTypes {
     | '/backup'
     | '/documents'
     | '/grades'
-    | '/import'
     | '/report-cards'
     | '/school-years'
     | '/settings'
@@ -298,7 +288,6 @@ export interface FileRouteTypes {
     | '/backup'
     | '/documents'
     | '/grades'
-    | '/import'
     | '/report-cards'
     | '/school-years'
     | '/settings'
@@ -327,7 +316,6 @@ export interface FileRouteTypes {
     | '/_authed/backup'
     | '/_authed/documents'
     | '/_authed/grades'
-    | '/_authed/import'
     | '/_authed/report-cards'
     | '/_authed/school-years'
     | '/_authed/settings'
@@ -419,13 +407,6 @@ declare module '@tanstack/react-router' {
       path: '/grades'
       fullPath: '/grades'
       preLoaderRoute: typeof AuthedGradesRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/import': {
-      id: '/_authed/import'
-      path: '/import'
-      fullPath: '/import'
-      preLoaderRoute: typeof AuthedImportRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/report-cards': {
@@ -554,7 +535,6 @@ interface AuthedRouteChildren {
   AuthedBackupRoute: typeof AuthedBackupRoute
   AuthedDocumentsRoute: typeof AuthedDocumentsRoute
   AuthedGradesRoute: typeof AuthedGradesRoute
-  AuthedImportRoute: typeof AuthedImportRoute
   AuthedReportCardsRoute: typeof AuthedReportCardsRoute
   AuthedSchoolYearsRoute: typeof AuthedSchoolYearsRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
@@ -579,7 +559,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBackupRoute: AuthedBackupRoute,
   AuthedDocumentsRoute: AuthedDocumentsRoute,
   AuthedGradesRoute: AuthedGradesRoute,
-  AuthedImportRoute: AuthedImportRoute,
   AuthedReportCardsRoute: AuthedReportCardsRoute,
   AuthedSchoolYearsRoute: AuthedSchoolYearsRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,

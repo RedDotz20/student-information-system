@@ -16,7 +16,6 @@ import {
   type LucideIcon,
   Menu,
   Settings,
-  Upload,
   Users,
 } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -64,8 +63,7 @@ const navGroups: { label?: string; items: NavItem[] }[] = [
   {
     label: "Data",
     items: [
-      { to: "/import", label: "Import", icon: Upload },
-      { to: "/backup", label: "Backup & restore", icon: DatabaseBackup, adminOnly: true },
+      { to: "/backup", label: "Backup, restore & import", icon: DatabaseBackup, adminOnly: true },
       { to: "/settings", label: "Settings", icon: Settings },
     ],
   },

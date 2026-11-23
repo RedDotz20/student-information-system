@@ -26,6 +26,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { type Backup, backupTables, type RestoreMode, readBackupFile } from "@/features/backup/api";
+import { ImportSection } from "@/features/import/import-section";
+import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { useDownloadBackup, useRestoreBackup } from "@/features/backup/queries";
 
 export const Route = createFileRoute("/_authed/backup")({
@@ -33,6 +35,7 @@ export const Route = createFileRoute("/_authed/backup")({
   beforeLoad: ({ context }) => {
     if (!context.isAdmin) throw redirect({ to: "/" });
   },
+  loader: ({ context }) => context.queryClient.ensureQueryData(currentSchoolYearQueryOptions()),
   component: BackupPage,
 });
 
@@ -42,8 +45,8 @@ function BackupPage() {
   return (
     <>
       <PageHeader
-        title="Backup & restore"
-        description="Save every record to a file, or load a saved file back."
+        title="Backup, restore & import"
+        description="Save every record to a file, load a saved file back, or import the registrar's workbook."
       />
       <div className="grid gap-6">
         <Card>
@@ -63,6 +66,7 @@ function BackupPage() {
           </CardContent>
         </Card>
         <RestoreCard />
+        <ImportSection />
       </div>
     </>
   );
