@@ -86,6 +86,17 @@ To deploy the frontend, run `pnpm build` and serve `dist/` on any static host (V
 Cloudflare Pages…). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the host's
 environment, and configure SPA fallback to `index.html`.
 
+### Docker
+
+The `Dockerfile` builds the app and serves it with Caddy (SPA fallback included). Supabase is not
+in the image; point it at a hosted project or a reachable Supabase stack. `VITE_*` values are
+inlined at build time, so a change needs a rebuild. The URL must be reachable from the **browser**,
+not just the container, so `127.0.0.1` only works on the machine running it.
+
+```bash
+docker compose --env-file .env.local up -d --build   # http://localhost:8080
+```
+
 ## Changing the database schema
 
 ```bash
