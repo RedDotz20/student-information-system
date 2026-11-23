@@ -1,6 +1,6 @@
 # Student Information System
 
-A small student information system (students, courses, enrollments and grades) built with:
+A K-12 student information system (learners, school years, sections and enrollments) built with:
 
 | Concern            | Tool                                                  |
 | ------------------ | ----------------------------------------------------- |
@@ -12,29 +12,33 @@ A small student information system (students, courses, enrollments and grades) b
 | Validation         | Zod (forms, URL search params, env vars)              |
 | Lint + format      | Biome                                                 |
 
+Full system documentation (requirements, architecture, data model, API, security, and changes by
+phase) is in [`docs/`](docs/00-index.md).
+
 Supabase runs **locally in Docker** (fully offline) or **hosted on supabase.com**. The app code is
 the same either way; only `.env.local` changes.
 
 ## Prerequisites
 
-- Node.js 20+ and npm
+- Node.js 20+ and pnpm (`corepack enable`)
 - Docker (Docker Desktop, OrbStack, Rancher, or Docker Engine), for local Supabase only
 
-The Supabase CLI is a dev dependency, so you don't need a global install. The `npm run db:*` scripts
+The Supabase CLI is a dev dependency, so you don't need a global install. The `pnpm db:*` scripts
 use it.
 
 ## Option A: local Supabase (offline)
 
 ```bash
-npm install
-npm run db:start      # first run pulls the Docker images; applies migrations + seed
-npm run db:status     # prints the API URL and Publishable key
+pnpm install
+pnpm db:start      # first run pulls the Docker images; applies migrations + seed
+pnpm db:status     # prints the API URL and Publishable key
 cp .env.example .env.local   # paste the URL + Publishable key from db:status
-npm run dev           # http://localhost:5173
+pnpm dev           # http://localhost:5173
 ```
 
-Sign up at `/signup`. Email confirmation is off locally (`supabase/config.toml` →
-`[auth.email] enable_confirmations = false`), so you're logged in straight away.
+Sign in at `/login` as **staff@example.com / password123**. `supabase/seed.sql` creates this
+local-only staff account. Public sign-up is off; see [Access control](#access-control) for how to
+add more staff.
 
 Local services:
 
@@ -46,7 +50,7 @@ Local services:
 | Mailpit (captured emails) | http://127.0.0.1:54324                                    |
 | Postgres                  | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
 
-Stop the stack with `npm run db:stop` (data is kept). `npm run db:reset` wipes the database and
+Stop the stack with `pnpm db:stop` (data is kept). `pnpm db:reset` wipes the database and
 re-applies migrations plus `supabase/seed.sql`.
 
 ## Option B: hosted Supabase (online)
@@ -56,39 +60,56 @@ re-applies migrations plus `supabase/seed.sql`.
 
    ```bash
    npx supabase login
-   npm run db:link -- --project-ref <your-project-ref>
-   npm run db:push            # applies supabase/migrations/* to the hosted database
+   pnpm db:link -- --project-ref <your-project-ref>
+   pnpm db:push            # applies supabase/migrations/* to the hosted database
    ```
 
 3. In the dashboard, go to **Project Settings → API Keys** and copy the Project URL and the
    **Publishable key** into `.env.local`. The commented "Hosted" block in `.env.example` shows the
    format.
-4. In **Authentication → URL Configuration**, add your app URL (e.g. `http://localhost:5173` and your
-   production domain) to the redirect URLs.
-5. `npm run dev`.
+4. In **Authentication → URL Configuration**, set the Site URL to your app URL, and add your app
+   URLs (e.g. `http://localhost:5173` and your production domain) to the redirect URLs.
+5. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**.
+   `config.toml` only configures the local stack; hosted settings are set in the dashboard.
+6. In **Authentication → Emails**, replace the **Invite user** and **Reset password** templates with
+   `supabase/templates/invite.html` and `supabase/templates/recovery.html`. They link to
+   `/reset-password`, where the user sets a password.
+7. Invite yourself and grant staff access. See [Access control](#access-control).
+8. `pnpm dev`.
 
-Hosted projects require email confirmation by default. After sign-up, confirm through the email
-link, then sign in.
+Seed data is **not** pushed to hosted projects. **Never** run `supabase/seed.sql` or
+`db push --include-seed` against a hosted project. It creates a staff login with a publicly known
+password. To load sample data, run only the `students`, `student_documents`, `sections` and
+`enrollments` inserts from it in the SQL editor.
 
-Seed data is **not** pushed to hosted projects. To load it anyway, run `supabase/seed.sql` in the
-dashboard's SQL editor, or use `npx supabase db push --include-seed`.
-
-To deploy the frontend, run `npm run build` and serve `dist/` on any static host (Vercel, Netlify,
+To deploy the frontend, run `pnpm build` and serve `dist/` on any static host (Vercel, Netlify,
 Cloudflare Pages…). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the host's
 environment, and configure SPA fallback to `index.html`.
+
+### Docker
+
+The `Dockerfile` builds the app and serves it with Caddy (SPA fallback included). Supabase is not
+in the image; point it at a hosted project or a reachable Supabase stack. `VITE_*` values are
+inlined at build time, so a change needs a rebuild. The URL must be reachable from the **browser**,
+not just the container, so `127.0.0.1` only works on the machine running it.
+
+```bash
+docker compose --env-file .env.local up -d --build   # http://localhost:8080
+```
 
 ## Changing the database schema
 
 ```bash
-npm run db:migration:new add_sections   # creates supabase/migrations/<timestamp>_add_sections.sql
+pnpm db:migration:new add_sections   # creates supabase/migrations/<timestamp>_add_sections.sql
 # edit the SQL…
-npm run db:reset                        # re-apply locally
-npm run db:types                        # regenerate src/types/database.types.ts
-npm run db:push                         # when ready, apply to the hosted project
+pnpm db:reset                        # re-apply locally
+pnpm db:test                         # run the pgTAP tests in supabase/tests (RLS checks)
+pnpm db:types                        # regenerate src/types/database.types.ts
+pnpm db:push                         # when ready, apply to the hosted project
 ```
 
-If you changed tables in Studio instead, `npm run db:diff -- <name>` writes the diff to a new
-migration. `npm run db:types:remote` generates types from the linked hosted project.
+If you changed tables in Studio instead, `pnpm db:diff -- <name>` writes the diff to a new
+migration. `pnpm db:types:remote` generates types from the linked hosted project.
 
 ## Scripts
 
@@ -102,6 +123,7 @@ migration. `npm run db:types:remote` generates types from the linked hosted proj
 | `check`                              | Biome lint + format + organize imports (write)    |
 | `db:start` / `db:stop` / `db:status` | Manage the local Supabase stack                   |
 | `db:reset`                           | Recreate the local DB from migrations and seed    |
+| `db:test`                            | Run database (pgTAP) tests                        |
 | `db:migration:new`                   | New empty migration                               |
 | `db:diff`                            | Generate a migration from local schema changes    |
 | `db:types`                           | Generate TS types from the local DB               |
@@ -114,9 +136,12 @@ migration. `npm run db:types:remote` generates types from the linked hosted proj
 src/
   routes/                 # TanStack Router file-based routes
     __root.tsx            # root layout (toaster, devtools); router context = { queryClient }
-    login.tsx, signup.tsx # public auth pages
-    _authed.tsx           # pathless layout: redirects to /login without a session
-    _authed/              # dashboard, students, courses, enrollments
+    login.tsx             # sign in
+    forgot-password.tsx   # request a reset email
+    reset-password.tsx    # invite / reset links land here to set a password
+    no-access.tsx         # signed in but not staff
+    _authed.tsx           # pathless layout: requires a session and staff membership
+    _authed/              # dashboard, students, enrollments, sections, grades, subjects, report cards (SF9), personnel, documents, reports (+ .xlsx export), import, school years (+ rollover), settings
   features/<domain>/
     schema.ts             # Zod schemas (form validation)
     api.ts                # typed Supabase calls
@@ -125,17 +150,43 @@ src/
   components/ui/          # shadcn/ui (generated; `npx shadcn@latest add <name>`)
   lib/env.ts              # Zod-validated env vars
   lib/supabase.ts         # typed Supabase client + error helpers
-  types/database.types.ts # generated by `npm run db:types`
+  types/database.types.ts # generated by `pnpm db:types`
 supabase/
   config.toml             # local stack config
   migrations/             # schema (tables, triggers, RLS policies)
-  seed.sql                # local sample data
+  tests/                  # pgTAP database tests (`pnpm db:test`)
+  templates/              # invite and password-reset email templates
+  seed.sql                # local sample data + local staff login
 ```
 
-## Security notes
+## Access control
 
-- Row Level Security is enabled on every table. The policies allow any **signed-in** user to
-  read and write, which suits a single-school admin tool. Tighten them (for example with a
-  `role` claim or an `admins` table) before giving accounts to students.
+The app is for staff only, and accounts are invite-only.
+
+- A user can read or change data only if their user id is in `public.staff`. The RLS policies
+  enforce this through `public.is_staff()`. Signing in is not enough.
+- The `staff` table is not reachable through the Data API. Only an administrator, using the SQL
+  editor or the service role, can add or remove staff.
+- Public sign-up is off: `enable_signup = false` locally, and the dashboard toggle on hosted
+  projects.
+
+Add a staff member:
+
+1. In Studio or the dashboard, go to **Authentication → Users → Invite user** and enter their
+   email. Locally, the email arrives in Mailpit.
+2. Grant access in the SQL editor:
+
+   ```sql
+   insert into public.staff (user_id)
+   select id from auth.users where email = 'new.staff@school.edu';
+   ```
+
+3. The invitee follows the email link, sets a password, and is signed in.
+
+A signed-in user who is not staff sees a "No access yet" page instead of data. Remove access with
+`delete from public.staff where user_id = '<id>';`. Delete the user under **Authentication → Users**
+to remove their login.
+
+## Security notes
 - Only the publishable (anon) key ships to the browser. Never put the secret or `service_role`
   key in a `VITE_*` variable.

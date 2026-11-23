@@ -1,11 +1,19 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
-import { supabase } from "@/lib/supabase";
+import { supabase, unwrap } from "@/lib/supabase";
 
 export async function getSession() {
   const { data } = await supabase.auth.getSession();
   return data.session;
 }
+
+/** UX only: RLS (public.is_staff) is what actually blocks non-staff from data. */
+export const isStaffQueryOptions = (userId: string) =>
+  queryOptions({
+    queryKey: ["auth", "isStaff", userId],
+    queryFn: async () => unwrap(await supabase.rpc("is_staff")),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
 
 /**
  * Re-run route guards whenever the user signs in or out (in this tab or another).

@@ -46,10 +46,11 @@ function LoginPage() {
       description="Student Information System"
       footer={
         <>
-          No account yet?{" "}
-          <Link to="/signup" className="underline underline-offset-4">
-            Create one
+          <Link to="/forgot-password" className="underline underline-offset-4">
+            Forgot your password?
           </Link>
+          <br />
+          Accounts are created by invitation.
         </>
       }
     >
