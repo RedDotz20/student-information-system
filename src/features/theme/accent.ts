@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 export const accents = [
-  { id: "blue", label: "Blue", hue: 262 },
+  { id: "blue", label: "Blue", hue: 235 },
   { id: "violet", label: "Violet", hue: 293 },
   { id: "rose", label: "Rose", hue: 10 },
   { id: "orange", label: "Orange", hue: 50 },

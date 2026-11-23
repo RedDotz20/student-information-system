@@ -130,7 +130,7 @@
 /* Accent: each preset only sets a hue; lightness/chroma adapt to the theme. */
 :root,
 [data-accent="blue"] {
-  --accent-hue: 262;
+  --accent-hue: 235;
 }
 [data-accent="violet"] {
   --accent-hue: 293;
@@ -149,7 +149,7 @@
 }
 
 :root {
-  --primary: oklch(0.52 0.21 var(--accent-hue));
+  --primary: oklch(0.57 0.17 var(--accent-hue));
   --primary-foreground: oklch(0.985 0 0);
   --ring: oklch(0.62 0.16 var(--accent-hue));
   --sidebar-ring: var(--ring);
