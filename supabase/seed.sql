@@ -55,7 +55,7 @@ cross join (values
 ) as v (student_id, grade, section_id, sned_section_id, strand, reg, student_type)
 where sy.is_current;
 
--- Local staff login: staff@example.com / password123 (local dev only).
+-- Local staff login (an administrator): staff@example.com / password123 (local dev only).
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -72,4 +72,4 @@ values (
   '{"sub":"00000000-0000-4000-a000-000000000001","email":"staff@example.com","email_verified":true}',
   'email', now(), now(), now()
 );
-insert into public.staff (user_id) values ('00000000-0000-4000-a000-000000000001');
+insert into public.staff (user_id, is_admin) values ('00000000-0000-4000-a000-000000000001', true);

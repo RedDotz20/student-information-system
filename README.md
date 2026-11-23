@@ -187,6 +187,27 @@ A signed-in user who is not staff sees a "No access yet" page instead of data. R
 `delete from public.staff where user_id = '<id>';`. Delete the user under **Authentication → Users**
 to remove their login.
 
+### Administrators: backup and restore
+
+Only staff with `is_admin` set can open **Backup & restore**, download a backup, or restore one.
+No one is an administrator after the migration; grant it in the SQL editor:
+
+```sql
+update public.staff set is_admin = true
+where user_id = (select id from auth.users where email = 'registrar@school.edu');
+```
+
+- A backup is one JSON file with every record (school profile, school years, personnel, learners,
+  sections, enrollments, documents, subjects, grades, attendance, core values). It does not include
+  logins, the audit log, or scanned document files.
+- **Replace** deletes all records and loads the backup. The page first asks you to download a copy
+  of the current data.
+- **Merge** keeps current records and upserts the backup by record ID: the backup's values win, and
+  records only in the database stay. A clash on a unique value (for example the same LRN under a
+  different ID) aborts the whole restore.
+- Both run in one transaction; any error leaves the data unchanged. Every restored change is in the
+  audit log.
+
 ## Security notes
 - Only the publishable (anon) key ships to the browser. Never put the secret or `service_role`
   key in a `VITE_*` variable.

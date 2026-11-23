@@ -15,6 +15,14 @@ export const isStaffQueryOptions = (userId: string) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+/** UX only: backup and restore RPCs check public.is_admin themselves. */
+export const isAdminQueryOptions = (userId: string) =>
+  queryOptions({
+    queryKey: ["auth", "isAdmin", userId],
+    queryFn: async () => unwrap(await supabase.rpc("is_admin")),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 /**
  * Re-run route guards whenever the user signs in or out (in this tab or another).
  * Work is deferred with setTimeout because Supabase recommends not calling other
