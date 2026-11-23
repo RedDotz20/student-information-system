@@ -203,6 +203,24 @@ the browser before filtering. Large schools need the database to do the searchin
 - **Tests:** `list-params.test.ts` (URL params, sort parsing, paging, search filters),
   `export-list.test.ts` (batching, size limit) and `search_trigram_indexes_test.sql` (pgTAP).
 
+## Workbook import gaps
+
+**Why:** a sheet-by-sheet check of the SY 2026-2027 workbook against the import found four places
+where the import lost or mislabelled data.
+
+- **Cancellation block:** a `CANCELLATION OF ENROLMENT-<date>` line in the master list's surname
+  column now cancels every learner below it. Before, only learners who repeated the note on their
+  own row were cancelled. The heading line is no longer reported as a learner with no first name.
+- **ESC and voucher ticks:** `ESC App`, `SHS App` and `ENCODED` are also read from the learner's
+  homeroom row on LEVEL-SECTION. Before, they were read from the ESC GRANTEES sheet only, which
+  covers Grade 7.
+- **LIS ISSUE sheet:** listed learners get `lis_status` (`not_enrolled` when the row says "not yet
+  enrol", otherwise `issue`) and `lis_remarks`. Migration `20261123100000_import_lis_status.sql`
+  makes `import_school_year()` write both. A blank value never clears what the registrar recorded.
+- **NEW STUDENTS sheet:** it is not imported. The reconciliation lists learners whose documents
+  there differ from the master list, and learners missing from the master list.
+- **Tests:** `plan.test.ts` ("workbook edge cases") and `subsidies_lis_test.sql`.
+
 ## Open items after phase 8
 
 | Item | Owner |
@@ -210,5 +228,9 @@ the browser before filtering. Large schools need the database to do the searchin
 | Check MAPEH rounding and core-values wording against a real past SF9 | Registrar |
 | Enter the principal's name in Settings | Registrar |
 | Confirm what workbook "Sheet1" tracks | Registrar |
+| Confirm whether "ESC cert" on the Grade 11 list means the voucher application is in (not imported yet) | Registrar |
 | SNED-only learners (no regular homeroom) are not supported | Backlog |
 | No per-subject teacher on the SF9 | Backlog |
+| Handbook-received tick (SUMMARY sheet) is not tracked | Backlog |
+| Orientation report has no TIME IN / TIME OUT variant (used for Grades 6-12) | Backlog |
+| No guardian fields; the workbook puts guardians and "Deceased" in the parent columns | Backlog |

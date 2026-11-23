@@ -95,6 +95,8 @@ export function ImportSection() {
                     plan.sheetsFound.summary,
                     plan.sheetsFound.confirmation,
                     plan.sheetsFound.escGrantees,
+                    plan.sheetsFound.lisIssues,
+                    plan.sheetsFound.newStudents,
                     ...plan.sheetsFound.personnel,
                   ]
                     .filter(Boolean)
@@ -227,8 +229,14 @@ function Reconciliation({ plan }: { plan: ImportPlan }) {
       items: snedListedNotTagged.map((x) => `Row ${x.row}: ${x.name}`),
     },
     {
-      title: "On the confirmation or ESC grantees list but not on the master list",
+      title: "On the confirmation, ESC grantees or LIS list but not on the master list",
       items: plan.reconciliation.unmatchedListed.map((x) => `${x.list}, row ${x.row}: ${x.name}`),
+    },
+    {
+      title: "NEW STUDENTS sheet disagrees with the master list (the master list is imported)",
+      items: plan.reconciliation.documentConflicts.map(
+        (x) => `Row ${x.row}: ${x.name} — ${x.problem}`,
+      ),
     },
     {
       title: "Personnel who may be one person spelled two ways (fix the spelling in the workbook)",

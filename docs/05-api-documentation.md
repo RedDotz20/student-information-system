@@ -84,10 +84,10 @@ Logins, the audit log and storage files are not included.
 
 - **Payload:** built by `toImportPayload()` in `src/features/import/parse/plan.ts`.
   - `sections[]`: keyed by `key`.
-  - `students[]`: each with its `row`, profile fields, enrollment fields, section keys, documents and subsidy.
+  - `students[]`: each with its `row`, profile fields, enrollment fields, section keys, documents, subsidy and LIS status.
   - `staff[]`: passed on to `import_staff_members`.
 - **How rows match:** sections by year and name. Students by LRN first, then by surname, first name and date of birth (case-insensitive).
-- **What it writes:** inserts or updates each student and their enrollment for the year. Hand-entered subsidy ticks and a hand-picked adviser are kept.
+- **What it writes:** inserts or updates each student and their enrollment for the year. Hand-entered subsidy ticks and a hand-picked adviser are kept. A blank LIS status or remark in the payload keeps the stored one.
 - **Result:** `{ sections, created, updated, staff, rows: [{ row, student_id, created }] }`.
 
 ### `import_staff_members`

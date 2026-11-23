@@ -1,3 +1,6 @@
+import { documentTypes } from "@/features/documents/schema";
+import { gradeLabel } from "@/lib/grade-levels";
+import type { ParsedDocument } from "./documents";
 import { nameKey } from "./normalize";
 import {
   type Issue,
@@ -35,6 +38,9 @@ export type PlannedStudent = MasterRow & {
   for_confirmation: boolean;
   subsidy_application_submitted: boolean;
   subsidy_encoded: boolean;
+  /** From the LIS ISSUE sheet; null when the learner is not listed there. */
+  lis_status: "issue" | "not_enrolled" | null;
+  lis_remarks: string | null;
   /** Rows with an error are not imported. */
   skip: boolean;
 };
@@ -54,6 +60,8 @@ export type ImportPlan = {
     summary: string | null;
     confirmation: string | null;
     escGrantees: string | null;
+    lisIssues: string | null;
+    newStudents: string | null;
     personnel: string[];
   };
   sections: PlannedSection[];
@@ -67,8 +75,13 @@ export type ImportPlan = {
     notOnSectionList: { name: string; row: number }[];
     snedTaggedNotListed: { name: string; row: number }[];
     snedListedNotTagged: { name: string; row: number }[];
-    /** Names on the confirmation or ESC grantees list that match no master-list learner. */
+    /** Names on the confirmation, ESC grantees or LIS list that match no master-list learner. */
     unmatchedListed: { list: string; name: string; row: number }[];
+    /**
+     * Learners whose documents on the NEW STUDENTS sheet differ from the master list, or who are
+     * missing from it. Only the master list is imported, so the registrar must settle these.
+     */
+    documentConflicts: { name: string; row: number; problem: string }[];
     /** Personnel on different sheets who may be one person spelled two ways. */
     possibleDuplicateStaff: [string, string][];
   };
@@ -82,6 +95,46 @@ const findSheet = (sheets: readonly Sheet[], pattern: RegExp) =>
 
 const displayName = (s: { last_name: string | null; first_name: string | null }) =>
   `${s.last_name ?? ""}, ${s.first_name ?? ""}`;
+
+const documentName = (d: ParsedDocument) =>
+  d.for_grade === null
+    ? documentTypes[d.type]
+    : `${documentTypes[d.type]} (${gradeLabel(d.for_grade)})`;
+
+/** "submitted: …; to submit: …", ignoring copy and notes so spelling variants compare equal. */
+function documentSummary(documents: readonly ParsedDocument[]) {
+  const names = (status: ParsedDocument["status"]) =>
+    documents
+      .filter((d) => d.status === status)
+      .map(documentName)
+      .sort()
+      .join(", ") || "none";
+  return `submitted: ${names("submitted")}; to submit: ${names("missing")}`;
+}
+
+/** The NEW STUDENTS sheet repeats master-list rows; report where the two disagree. */
+function documentConflicts(master: readonly MasterRow[], listed: readonly MasterRow[]) {
+  const key = (r: MasterRow) =>
+    r.last_name && r.first_name ? nameKey(r.last_name, r.first_name) : null;
+  return listed.flatMap((l) => {
+    const m =
+      (l.lrn ? master.find((x) => x.lrn === l.lrn) : undefined) ??
+      master.find((x) => key(x) !== null && key(x) === key(l));
+    const name = displayName(l);
+    if (!m) return [{ name, row: l.row, problem: "Not on the master list" }];
+    const onMaster = documentSummary(m.documents);
+    const onSheet = documentSummary(l.documents);
+    return onMaster === onSheet
+      ? []
+      : [
+          {
+            name,
+            row: l.row,
+            problem: `master list row ${m.row}: ${onMaster} — this sheet: ${onSheet}`,
+          },
+        ];
+  });
+}
 
 function planSections(blocks: SectionBlock[], summary: SummaryRow[]): PlannedSection[] {
   const sections = new Map<string, PlannedSection>();
@@ -137,6 +190,8 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
   const summarySheet = findSheet(sheets, /summary/i);
   const confirmationSheet = findSheet(sheets, /confirm/i);
   const escSheet = findSheet(sheets, /esc\s*grantee/i);
+  const lisSheet = findSheet(sheets, /lis\s*issue/i);
+  const newStudentsSheet = findSheet(sheets, /new\s*students/i);
   // The email list is the most complete, so it goes first when merging.
   const personnelSheets = [/email\s*list/i, /memo\s*signature/i, /recognition/i]
     .map((pattern) => findSheet(sheets, pattern))
@@ -151,6 +206,7 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
   const sections = planSections(blocks, summary);
   const confirmation = confirmationSheet ? parseNumberedList(confirmationSheet) : [];
   const escListed = escSheet ? parseNumberedList(escSheet) : [];
+  const lisListed = lisSheet ? parseNumberedList(lisSheet) : [];
   const listedMatched = new Set<ListedLearner>();
   const findListed = (
     list: ListedLearner[],
@@ -236,6 +292,9 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
     }
     const strand = m.strand ?? homeroom?.member.strand ?? null;
     const esc = findListed(escListed, { ...m, lrn });
+    const lis = findListed(lisListed, { ...m, lrn });
+    // The ESC sheet covers Grade 7 only; the section lists carry the same ticks for every grade.
+    const flags = [...(esc?.cells ?? []), ...(section_key ? (homeroom?.member.cells ?? []) : [])];
     const subsidy =
       m.subsidy ??
       (esc && m.grade !== null && m.grade >= 7 && m.grade <= 10
@@ -245,8 +304,14 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       ...m,
       subsidy,
       for_confirmation: findListed(confirmation, { ...m, lrn }) !== undefined,
-      subsidy_application_submitted: !!esc?.cells.some((c) => /^ESC\s*APP/.test(c)),
-      subsidy_encoded: !!esc?.cells.includes("ENCODED"),
+      subsidy_application_submitted: flags.some((c) => /^(ESC|SHS)\s*APP/.test(c)),
+      subsidy_encoded: flags.includes("ENCODED"),
+      lis_status: lis
+        ? lis.cells.some((c) => /NOT\s*YET\s*ENROL/.test(c))
+          ? "not_enrolled"
+          : "issue"
+        : null,
+      lis_remarks: lis?.notes.join(" / ") || null,
       lrn,
       registration_number,
       strand: m.grade !== null && m.grade >= 11 ? strand : null,
@@ -287,6 +352,8 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       summary: summarySheet?.sheet ?? null,
       confirmation: confirmationSheet?.sheet ?? null,
       escGrantees: escSheet?.sheet ?? null,
+      lisIssues: lisSheet?.sheet ?? null,
+      newStudents: newStudentsSheet?.sheet ?? null,
       personnel: personnelSheets.map((s) => s.sheet),
     },
     sections,
@@ -304,9 +371,13 @@ export function buildImportPlan(sheets: readonly Sheet[], today: Date): ImportPl
       unmatchedListed: [
         ...confirmation.map((l) => ({ list: "For confirmation", l })),
         ...escListed.map((l) => ({ list: "ESC grantees", l })),
+        ...lisListed.map((l) => ({ list: "LIS issues", l })),
       ]
         .filter(({ l }) => !listedMatched.has(l))
         .map(({ list, l }) => ({ list, name: displayName(l), row: l.row })),
+      documentConflicts: newStudentsSheet
+        ? documentConflicts(master, parseMasterList(newStudentsSheet, today.getFullYear()))
+        : [],
       snedListedNotTagged: students
         .filter((s) => !s.sned && s.sned_section_key)
         .map((s) => ({ name: displayName(s), row: s.row })),
@@ -360,6 +431,8 @@ export function toImportPayload(plan: ImportPlan) {
           subsidy_origin: s.subsidy?.subsidy_origin ?? null,
           subsidy_application_submitted: s.subsidy_application_submitted,
           subsidy_encoded: s.subsidy_encoded,
+          lis_status: s.lis_status,
+          lis_remarks: s.lis_remarks,
         },
       })),
   };
