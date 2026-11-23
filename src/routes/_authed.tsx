@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router"
 import { GraduationCap, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/features/auth/session";
+import { ThemeMenu } from "@/features/theme/ThemeMenu";
 import { supabase } from "@/lib/supabase";
 
 /** Pathless layout: every route under `_authed/` requires a signed-in user. */
@@ -51,6 +52,7 @@ function AuthedLayout() {
             <span className="hidden text-muted-foreground text-sm md:inline">
               {session.user.email}
             </span>
+            <ThemeMenu />
             <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>
               <LogOut />
               Sign out

@@ -117,6 +117,42 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Accent: each preset only sets a hue; lightness/chroma adapt to the theme. */
+:root,
+[data-accent="blue"] {
+  --accent-hue: 262;
+}
+[data-accent="violet"] {
+  --accent-hue: 293;
+}
+[data-accent="rose"] {
+  --accent-hue: 10;
+}
+[data-accent="orange"] {
+  --accent-hue: 50;
+}
+[data-accent="green"] {
+  --accent-hue: 150;
+}
+[data-accent="teal"] {
+  --accent-hue: 195;
+}
+
+:root {
+  --primary: oklch(0.52 0.21 var(--accent-hue));
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.62 0.16 var(--accent-hue));
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  --primary: oklch(0.68 0.19 var(--accent-hue));
+  --primary-foreground: oklch(0.145 0 0);
+  --ring: oklch(0.58 0.16 var(--accent-hue));
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

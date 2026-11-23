@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
+import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 
 export type RouterContext = {
@@ -14,7 +15,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout() {
   return (
-    <>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <Outlet />
       <Toaster richColors position="top-right" />
       {import.meta.env.DEV && (
@@ -23,6 +24,6 @@ function RootLayout() {
           <TanStackRouterDevtools position="bottom-right" />
         </>
       )}
-    </>
+    </ThemeProvider>
   );
 }
