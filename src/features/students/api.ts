@@ -31,6 +31,8 @@ export async function getStudent(id: string) {
   );
 }
 
+export type StudentWithEnrollments = NonNullable<Awaited<ReturnType<typeof getStudent>>>;
+
 export async function createStudent(values: StudentFormValues) {
   return unwrap(await supabase.from("students").insert(toRow(values)).select().single());
 }
@@ -42,5 +44,5 @@ export async function updateStudent(id: string, values: StudentFormValues) {
 }
 
 export async function deleteStudent(id: string) {
-  unwrap(await supabase.from("students").delete().eq("id", id));
+  unwrap(await supabase.from("students").delete().eq("id", id).select("id").single());
 }

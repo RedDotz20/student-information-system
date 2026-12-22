@@ -34,7 +34,8 @@ npm run dev           # http://localhost:5173
 ```
 
 Sign up at `/signup`. Email confirmation is off locally (`supabase/config.toml` →
-`[auth.email] enable_confirmations = false`), so you're logged in straight away.
+`[auth.email] enable_confirmations = false`), so you're logged in straight away. New accounts have no
+access until they get a role, so [make yours an admin](#roles) next.
 
 Local services:
 
@@ -68,7 +69,7 @@ re-applies migrations plus `supabase/seed.sql`.
 5. `npm run dev`.
 
 Hosted projects require email confirmation by default. After sign-up, confirm through the email
-link, then sign in.
+link, sign in, then [make your account an admin](#roles).
 
 Seed data is **not** pushed to hosted projects. To load it anyway, run `supabase/seed.sql` in the
 dashboard's SQL editor, or use `npx supabase db push --include-seed`.
@@ -76,6 +77,31 @@ dashboard's SQL editor, or use `npx supabase db push --include-seed`.
 To deploy the frontend, run `npm run build` and serve `dist/` on any static host (Vercel, Netlify,
 Cloudflare Pages…). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the host's
 environment, and configure SPA fallback to `index.html`.
+
+## Roles
+
+| Role        | Can do                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `admin`     | Everything, including deleting students and courses and managing users                   |
+| `registrar` | Create and edit students, courses and enrollments; assign teachers to courses            |
+| `teacher`   | See the students and enrollments in their assigned courses; record grades for them       |
+| `student`   | See their own record and grades, once linked to a student record; browse the course list |
+| _(none)_    | Nothing. Every new account starts here and sees a "Waiting for access" page              |
+
+Create the first admin with SQL, after signing up:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.edu';
+```
+
+Run it in Studio (<http://127.0.0.1:54323>) for local Supabase, or in the dashboard's SQL editor for a
+hosted project. `npm run db:reset` deletes all accounts, so repeat it after a reset. From then on,
+admins assign roles on the **Users** page. Admins can't change their own role, so one can't lock
+themselves out by accident.
+
+**Upgrading a project that already has users:** the roles migration leaves existing accounts without a
+role. Run the SQL above right after `npm run db:push`, or nobody can get in. Deploy the frontend last:
+it needs the new tables.
 
 ## Changing the database schema
 
@@ -102,6 +128,7 @@ migration. `npm run db:types:remote` generates types from the linked hosted proj
 | `check`                              | Biome lint + format + organize imports (write)    |
 | `db:start` / `db:stop` / `db:status` | Manage the local Supabase stack                   |
 | `db:reset`                           | Recreate the local DB from migrations and seed    |
+| `db:test`                            | Test the access rules in `supabase/tests`         |
 | `db:migration:new`                   | New empty migration                               |
 | `db:diff`                            | Generate a migration from local schema changes    |
 | `db:types`                           | Generate TS types from the local DB               |
@@ -115,13 +142,15 @@ src/
   routes/                 # TanStack Router file-based routes
     __root.tsx            # root layout (toaster, devtools); router context = { queryClient }
     login.tsx, signup.tsx # public auth pages
-    _authed.tsx           # pathless layout: redirects to /login without a session
-    _authed/              # dashboard, students, courses, enrollments
+    pending.tsx           # signed in, but no role yet
+    _authed.tsx           # pathless layout: needs a session and a role
+    _authed/              # dashboard, students, courses, enrollments, users
   features/<domain>/
     schema.ts             # Zod schemas (form validation)
     api.ts                # typed Supabase calls
     queries.ts            # TanStack Query options + mutation hooks
     *-form.tsx            # react-hook-form + zodResolver forms
+  features/auth/permissions.ts # what the UI offers each role
   components/ui/          # shadcn/ui (generated; `npx shadcn@latest add <name>`)
   lib/env.ts              # Zod-validated env vars
   lib/supabase.ts         # typed Supabase client + error helpers
@@ -129,13 +158,16 @@ src/
 supabase/
   config.toml             # local stack config
   migrations/             # schema (tables, triggers, RLS policies)
+  tests/                  # pgTAP tests for the RLS policies
   seed.sql                # local sample data
 ```
 
 ## Security notes
 
-- Row Level Security is enabled on every table. The policies allow any **signed-in** user to
-  read and write, which suits a single-school admin tool. Tighten them (for example with a
-  `role` claim or an `admins` table) before giving accounts to students.
+- Row Level Security on every table enforces the [roles](#roles). `permissions.ts` only decides what
+  the UI shows, so change it together with the policies, and run `npm run db:test` after editing them.
+- Policies read the role from `public.profiles` on every query, so role changes apply immediately.
+- Row Level Security works per row, not per column: teachers can read every field of their students'
+  records, including date of birth.
 - Only the publishable (anon) key ships to the browser. Never put the secret or `service_role`
   key in a `VITE_*` variable.

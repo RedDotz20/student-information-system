@@ -9,14 +9,21 @@ function toRow(values: CourseFormValues): TablesInsert<"courses"> {
 }
 
 export async function listCourses() {
-  return unwrap(await supabase.from("courses").select("*, enrollments(count)").order("code"));
+  return unwrap(
+    await supabase
+      .from("courses")
+      .select("*, enrollments(count), course_teachers(teacher_id)")
+      .order("code"),
+  );
 }
 
 export async function getCourse(id: string) {
   return unwrapMaybe(
     await supabase
       .from("courses")
-      .select("*, enrollments(*, student:students(id, student_number, first_name, last_name))")
+      .select(
+        "*, enrollments(*, student:students(id, student_number, first_name, last_name)), course_teachers(teacher:profiles(id, email, role))",
+      )
       .eq("id", id)
       .maybeSingle(),
   );
@@ -33,5 +40,27 @@ export async function updateCourse(id: string, values: CourseFormValues) {
 }
 
 export async function deleteCourse(id: string) {
-  unwrap(await supabase.from("courses").delete().eq("id", id));
+  unwrap(await supabase.from("courses").delete().eq("id", id).select("id").single());
+}
+
+export async function assignTeacher(courseId: string, teacherId: string) {
+  unwrap(
+    await supabase
+      .from("course_teachers")
+      .insert({ course_id: courseId, teacher_id: teacherId })
+      .select()
+      .single(),
+  );
+}
+
+export async function unassignTeacher(courseId: string, teacherId: string) {
+  unwrap(
+    await supabase
+      .from("course_teachers")
+      .delete()
+      .eq("course_id", courseId)
+      .eq("teacher_id", teacherId)
+      .select()
+      .single(),
+  );
 }

@@ -29,5 +29,5 @@ export async function updateEnrollment(id: string, values: EnrollmentFormValues)
 }
 
 export async function deleteEnrollment(id: string) {
-  unwrap(await supabase.from("enrollments").delete().eq("id", id));
+  unwrap(await supabase.from("enrollments").delete().eq("id", id).select("id").single());
 }

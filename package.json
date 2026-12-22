@@ -15,6 +15,7 @@
     "db:stop": "supabase stop",
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
     "db:migration:new": "supabase migration new",
     "db:diff": "supabase db diff -f",
     "db:types": "supabase gen types typescript --local > src/types/database.types.ts",

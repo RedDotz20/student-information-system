@@ -16,6 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireCapability } from "@/features/auth/permissions";
+import { useAccess } from "@/features/auth/use-access";
 import { studentsQueryOptions, useDeleteStudent } from "@/features/students/queries";
 
 const searchSchema = z.object({
@@ -24,6 +26,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/_authed/students/")({
   validateSearch: searchSchema,
+  beforeLoad: requireCapability("viewStudents"),
   loaderDeps: ({ search }) => ({ q: search.q ?? "" }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(studentsQueryOptions(deps.q)),
   component: StudentsPage,
@@ -34,6 +37,7 @@ function StudentsPage() {
   const navigate = Route.useNavigate();
   const { data: students } = useSuspenseQuery(studentsQueryOptions(q));
   const deleteStudent = useDeleteStudent();
+  const { can } = useAccess();
   const [term, setTerm] = useState(q);
 
   // Debounce typing into the URL so the search is shareable and back-button friendly.
@@ -50,12 +54,14 @@ function StudentsPage() {
         title="Students"
         description={`${students.length} student${students.length === 1 ? "" : "s"}`}
         actions={
-          <Button asChild>
-            <Link to="/students/new">
-              <Plus />
-              New student
-            </Link>
-          </Button>
+          can("manageRecords") && (
+            <Button asChild>
+              <Link to="/students/new">
+                <Plus />
+                New student
+              </Link>
+            </Button>
+          )
         }
       />
       <div className="relative mb-4 max-w-sm">
@@ -103,16 +109,18 @@ function StudentsPage() {
                 <TableCell className="hidden sm:table-cell">{s.program}</TableCell>
                 <TableCell>{s.year_level}</TableCell>
                 <TableCell>
-                  <ConfirmDelete
-                    title="Delete student?"
-                    description={`${s.first_name} ${s.last_name} and all of their enrollments will be permanently removed.`}
-                    onConfirm={() => deleteStudent.mutate(s.id)}
-                    trigger={
-                      <Button variant="ghost" size="icon" aria-label="Delete student">
-                        <Trash2 />
-                      </Button>
-                    }
-                  />
+                  {can("deleteRecords") && (
+                    <ConfirmDelete
+                      title="Delete student?"
+                      description={`${s.first_name} ${s.last_name} and all of their enrollments will be permanently removed.`}
+                      onConfirm={() => deleteStudent.mutate(s.id)}
+                      trigger={
+                        <Button variant="ghost" size="icon" aria-label="Delete student">
+                          <Trash2 />
+                        </Button>
+                      }
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             ))}

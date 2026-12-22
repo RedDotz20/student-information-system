@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PendingRouteImport } from './routes/pending'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedCoursesIndexRouteImport } from './routes/_authed/courses/index'
@@ -20,6 +21,7 @@ import { Route as AuthedEnrollmentsIndexRouteImport } from './routes/_authed/enr
 import { Route as AuthedStudentsIndexRouteImport } from './routes/_authed/students/index'
 import { Route as AuthedStudentsStudentIdRouteImport } from './routes/_authed/students/$studentId'
 import { Route as AuthedStudentsNewRouteImport } from './routes/_authed/students/new'
+import { Route as AuthedUsersIndexRouteImport } from './routes/_authed/users/index'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -28,6 +30,11 @@ const AuthedRoute = AuthedRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PendingRoute = PendingRouteImport.update({
+  id: '/pending',
+  path: '/pending',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -75,10 +82,16 @@ const AuthedStudentsNewRoute = AuthedStudentsNewRouteImport.update({
   path: '/students/new',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedUsersIndexRoute = AuthedUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
+  '/pending': typeof PendingRoute
   '/signup': typeof SignupRoute
   '/courses/$courseId': typeof AuthedCoursesCourseIdRoute
   '/courses/new': typeof AuthedCoursesNewRoute
@@ -87,9 +100,11 @@ export interface FileRoutesByFullPath {
   '/courses/': typeof AuthedCoursesIndexRoute
   '/enrollments/': typeof AuthedEnrollmentsIndexRoute
   '/students/': typeof AuthedStudentsIndexRoute
+  '/users/': typeof AuthedUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/pending': typeof PendingRoute
   '/signup': typeof SignupRoute
   '/': typeof AuthedIndexRoute
   '/courses/$courseId': typeof AuthedCoursesCourseIdRoute
@@ -99,11 +114,13 @@ export interface FileRoutesByTo {
   '/courses': typeof AuthedCoursesIndexRoute
   '/enrollments': typeof AuthedEnrollmentsIndexRoute
   '/students': typeof AuthedStudentsIndexRoute
+  '/users': typeof AuthedUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/pending': typeof PendingRoute
   '/signup': typeof SignupRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/courses/$courseId': typeof AuthedCoursesCourseIdRoute
@@ -113,12 +130,14 @@ export interface FileRoutesById {
   '/_authed/courses/': typeof AuthedCoursesIndexRoute
   '/_authed/enrollments/': typeof AuthedEnrollmentsIndexRoute
   '/_authed/students/': typeof AuthedStudentsIndexRoute
+  '/_authed/users/': typeof AuthedUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/login'
+    | '/pending'
     | '/signup'
     | '/courses/$courseId'
     | '/courses/new'
@@ -127,9 +146,11 @@ export interface FileRouteTypes {
     | '/courses/'
     | '/enrollments/'
     | '/students/'
+    | '/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/pending'
     | '/signup'
     | '/'
     | '/courses/$courseId'
@@ -139,10 +160,12 @@ export interface FileRouteTypes {
     | '/courses'
     | '/enrollments'
     | '/students'
+    | '/users'
   id:
     | '__root__'
     | '/_authed'
     | '/login'
+    | '/pending'
     | '/signup'
     | '/_authed/'
     | '/_authed/courses/$courseId'
@@ -152,11 +175,13 @@ export interface FileRouteTypes {
     | '/_authed/courses/'
     | '/_authed/enrollments/'
     | '/_authed/students/'
+    | '/_authed/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PendingRoute: typeof PendingRoute
   SignupRoute: typeof SignupRoute
 }
 
@@ -174,6 +199,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pending': {
+      id: '/pending'
+      path: '/pending'
+      fullPath: '/pending'
+      preLoaderRoute: typeof PendingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -239,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedStudentsNewRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/users/': {
+      id: '/_authed/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof AuthedUsersIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -251,6 +290,7 @@ interface AuthedRouteChildren {
   AuthedCoursesIndexRoute: typeof AuthedCoursesIndexRoute
   AuthedEnrollmentsIndexRoute: typeof AuthedEnrollmentsIndexRoute
   AuthedStudentsIndexRoute: typeof AuthedStudentsIndexRoute
+  AuthedUsersIndexRoute: typeof AuthedUsersIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -262,6 +302,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedCoursesIndexRoute: AuthedCoursesIndexRoute,
   AuthedEnrollmentsIndexRoute: AuthedEnrollmentsIndexRoute,
   AuthedStudentsIndexRoute: AuthedStudentsIndexRoute,
+  AuthedUsersIndexRoute: AuthedUsersIndexRoute,
 }
 
 const AuthedRouteWithChildren =
@@ -270,6 +311,7 @@ const AuthedRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
   LoginRoute: LoginRoute,
+  PendingRoute: PendingRoute,
   SignupRoute: SignupRoute,
 }
 export const routeTree = rootRouteImport

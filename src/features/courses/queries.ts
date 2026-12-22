@@ -2,7 +2,15 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { toast } from "sonner";
 import { statsKeys } from "@/features/dashboard/queries";
 import { enrollmentKeys } from "@/features/enrollments/queries";
-import { createCourse, deleteCourse, getCourse, listCourses, updateCourse } from "./api";
+import {
+  assignTeacher,
+  createCourse,
+  deleteCourse,
+  getCourse,
+  listCourses,
+  unassignTeacher,
+  updateCourse,
+} from "./api";
 import type { CourseFormValues } from "./schema";
 
 export const courseKeys = {
@@ -52,6 +60,30 @@ export function useDeleteCourse() {
       void queryClient.invalidateQueries({ queryKey: enrollmentKeys.all });
       void queryClient.invalidateQueries({ queryKey: statsKeys.all });
       toast.success("Course deleted");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useAssignTeacher(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (teacherId: string) => assignTeacher(courseId, teacherId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: courseKeys.all });
+      toast.success("Teacher assigned");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+export function useUnassignTeacher(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (teacherId: string) => unassignTeacher(courseId, teacherId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: courseKeys.all });
+      toast.success("Teacher unassigned");
     },
     onError: (error) => toast.error(error.message),
   });
