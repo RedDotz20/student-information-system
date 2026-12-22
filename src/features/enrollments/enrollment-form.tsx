@@ -55,6 +55,10 @@ export function EnrollmentForm({
   });
 
   const isCompleted = watch("status") === "completed";
+  const gradeHint =
+    watch("grade") == null
+      ? "Set status to completed to record a grade."
+      : "Only completed enrollments have a grade. Saving removes this one.";
   const statuses = gradingOnly
     ? enrollmentStatuses.filter((status) => status !== "dropped")
     : enrollmentStatuses;
@@ -141,8 +145,8 @@ export function EnrollmentForm({
           <FormField
             id="grade"
             label="Grade (0–100)"
-            description={isCompleted ? undefined : "Set status to completed to record a grade."}
-            error={errors.grade}
+            description={isCompleted ? undefined : gradeHint}
+            error={isCompleted ? errors.grade : undefined}
           >
             <Input
               type="number"

@@ -1,8 +1,11 @@
 import { supabase, unwrap } from "@/lib/supabase";
 import type { EnrollmentFormValues } from "./schema";
 
-/** Disabled grade inputs submit `undefined`; the database expects `null`. */
-const toRow = (values: EnrollmentFormValues) => ({ ...values, grade: values.grade ?? null });
+/** Only completed enrollments have a grade; the form keeps the old one when the status changes. */
+const toRow = (values: EnrollmentFormValues) => ({
+  ...values,
+  grade: values.status === "completed" ? (values.grade ?? null) : null,
+});
 
 const enrollmentSelect =
   "*, student:students(id, student_number, first_name, last_name), course:courses(id, code, title)";
