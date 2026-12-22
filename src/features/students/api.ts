@@ -8,15 +8,13 @@ function toRow(values: StudentFormValues): TablesInsert<"students"> {
   return { ...values, date_of_birth: values.date_of_birth || null };
 }
 
+const searchColumns = ["first_name", "last_name", "student_number", "email"];
+
 export async function listStudents(search = "") {
   let query = supabase.from("students").select("*").order("last_name").order("first_name");
-  const term = sanitizeSearch(search);
-  if (term) {
-    query = query.or(
-      ["first_name", "last_name", "student_number", "email"]
-        .map((col) => `${col}.ilike.%${term}%`)
-        .join(","),
-    );
+  // Each word may match a different column, so a full name finds its student.
+  for (const word of sanitizeSearch(search).split(/\s+/).filter(Boolean)) {
+    query = query.or(searchColumns.map((column) => `${column}.ilike.%${word}%`).join(","));
   }
   return unwrap(await query);
 }
