@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -34,19 +34,27 @@ export const Route = createFileRoute("/_authed/students/")({
 
 function StudentsPage() {
   const { q = "" } = Route.useSearch();
+  const router = useRouter();
   const navigate = Route.useNavigate();
   const { data: students } = useSuspenseQuery(studentsQueryOptions(q));
   const deleteStudent = useDeleteStudent();
   const { can } = useAccess();
-  const [term, setTerm] = useState(q);
+  // Text being typed that isn't in the URL yet. Otherwise the search box shows the URL's `q`.
+  const [draft, setDraft] = useState<string>();
 
   // Debounce typing into the URL so the search is shareable and back-button friendly.
   useEffect(() => {
-    const id = setTimeout(() => {
-      if (term !== q) void navigate({ search: { q: term || undefined }, replace: true });
+    if (draft === undefined) return;
+    const { href } = router.state.location;
+    const id = setTimeout(async () => {
+      // If the user followed a link since typing, leave them where they went.
+      if (router.state.location.href === href) {
+        await navigate({ search: { q: draft || undefined }, replace: true });
+      }
+      setDraft((current) => (current === draft ? undefined : current));
     }, 300);
     return () => clearTimeout(id);
-  }, [term, q, navigate]);
+  }, [draft, navigate, router]);
 
   return (
     <>
@@ -69,8 +77,8 @@ function StudentsPage() {
         <Input
           placeholder="Search name, number, or email…"
           className="pl-8"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
+          value={draft ?? q}
+          onChange={(e) => setDraft(e.target.value)}
         />
       </div>
       <Card className="py-0">
