@@ -20,6 +20,8 @@ type EnrollmentFormProps = {
   defaultValues?: Partial<EnrollmentFormValues>;
   /** Lock student/course when editing an existing enrollment. */
   lockParticipants?: boolean;
+  /** Teachers may only record grades: the term is locked and "dropped" isn't offered. */
+  gradingOnly?: boolean;
   submitLabel: string;
   onSubmit: (values: EnrollmentFormValues) => Promise<unknown>;
 };
@@ -27,6 +29,7 @@ type EnrollmentFormProps = {
 export function EnrollmentForm({
   defaultValues,
   lockParticipants = false,
+  gradingOnly = false,
   submitLabel,
   onSubmit,
 }: EnrollmentFormProps) {
@@ -52,6 +55,13 @@ export function EnrollmentForm({
   });
 
   const isCompleted = watch("status") === "completed";
+  const gradeHint =
+    watch("grade") == null
+      ? "Set status to completed to record a grade."
+      : "Only completed enrollments have a grade. Saving removes this one.";
+  const statuses = gradingOnly
+    ? enrollmentStatuses.filter((status) => status !== "dropped")
+    : enrollmentStatuses;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -109,7 +119,7 @@ export function EnrollmentForm({
           />
         </FormField>
         <FormField id="term" label="Term" error={errors.term}>
-          <Input placeholder="2025-2026 2nd Sem" {...register("term")} />
+          <Input placeholder="2025-2026 2nd Sem" readOnly={gradingOnly} {...register("term")} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="status" label="Status" error={errors.status}>
@@ -122,7 +132,7 @@ export function EnrollmentForm({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {enrollmentStatuses.map((status) => (
+                    {statuses.map((status) => (
                       <SelectItem key={status} value={status} className="capitalize">
                         {status}
                       </SelectItem>
@@ -135,8 +145,8 @@ export function EnrollmentForm({
           <FormField
             id="grade"
             label="Grade (0–100)"
-            description={isCompleted ? undefined : "Set status to completed to record a grade."}
-            error={errors.grade}
+            description={isCompleted ? undefined : gradeHint}
+            error={isCompleted ? errors.grade : undefined}
           >
             <Input
               type="number"

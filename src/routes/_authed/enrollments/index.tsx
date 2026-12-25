@@ -22,6 +22,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireCapability } from "@/features/auth/permissions";
+import { useAccess } from "@/features/auth/use-access";
 import type { EnrollmentWithRelations } from "@/features/enrollments/api";
 import { EnrollmentForm } from "@/features/enrollments/enrollment-form";
 import {
@@ -34,6 +36,7 @@ import type { EnrollmentStatus } from "@/features/enrollments/schema";
 import { StatusBadge } from "@/features/enrollments/status-badge";
 
 export const Route = createFileRoute("/_authed/enrollments/")({
+  beforeLoad: requireCapability("viewEnrollments"),
   loader: ({ context }) => context.queryClient.ensureQueryData(enrollmentsQueryOptions()),
   component: EnrollmentsPage,
 });
@@ -43,6 +46,7 @@ function EnrollmentsPage() {
   const createEnrollment = useCreateEnrollment();
   const updateEnrollment = useUpdateEnrollment();
   const deleteEnrollment = useDeleteEnrollment();
+  const canManage = useAccess().can("manageRecords");
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<EnrollmentWithRelations | null>(null);
 
@@ -50,31 +54,37 @@ function EnrollmentsPage() {
     <>
       <PageHeader
         title="Enrollments"
-        description="Enroll students in courses and record grades."
+        description={
+          canManage
+            ? "Enroll students in courses and record grades."
+            : "Record grades for the courses you teach."
+        }
         actions={
-          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus />
-                Enroll student
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Enroll student</DialogTitle>
-                <DialogDescription>Add a student to a course for a term.</DialogDescription>
-              </DialogHeader>
-              <EnrollmentForm
-                submitLabel="Enroll"
-                onSubmit={(values) =>
-                  createEnrollment
-                    .mutateAsync(values)
-                    .then(() => setCreateOpen(false))
-                    .catch(() => undefined)
-                }
-              />
-            </DialogContent>
-          </Dialog>
+          canManage && (
+            <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus />
+                  Enroll student
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Enroll student</DialogTitle>
+                  <DialogDescription>Add a student to a course for a term.</DialogDescription>
+                </DialogHeader>
+                <EnrollmentForm
+                  submitLabel="Enroll"
+                  onSubmit={(values) =>
+                    createEnrollment
+                      .mutateAsync(values)
+                      .then(() => setCreateOpen(false))
+                      .catch(() => undefined)
+                  }
+                />
+              </DialogContent>
+            </Dialog>
+          )
         }
       />
 
@@ -128,24 +138,28 @@ function EnrollmentsPage() {
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{e.grade ?? "—"}</TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Edit enrollment"
-                    onClick={() => setEditing(e)}
-                  >
-                    <Pencil />
-                  </Button>
-                  <ConfirmDelete
-                    title="Remove enrollment?"
-                    description="The enrollment and its grade will be permanently removed."
-                    onConfirm={() => deleteEnrollment.mutate(e.id)}
-                    trigger={
-                      <Button variant="ghost" size="icon" aria-label="Delete enrollment">
-                        <Trash2 />
-                      </Button>
-                    }
-                  />
+                  {(canManage || e.status !== "dropped") && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Edit enrollment"
+                      onClick={() => setEditing(e)}
+                    >
+                      <Pencil />
+                    </Button>
+                  )}
+                  {canManage && (
+                    <ConfirmDelete
+                      title="Remove enrollment?"
+                      description="The enrollment and its grade will be permanently removed."
+                      onConfirm={() => deleteEnrollment.mutate(e.id)}
+                      trigger={
+                        <Button variant="ghost" size="icon" aria-label="Delete enrollment">
+                          <Trash2 />
+                        </Button>
+                      }
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -157,11 +171,14 @@ function EnrollmentsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit enrollment</DialogTitle>
-            <DialogDescription>Update the term, status, or grade.</DialogDescription>
+            <DialogDescription>
+              {canManage ? "Update the term, status, or grade." : "Update the status or grade."}
+            </DialogDescription>
           </DialogHeader>
           {editing && (
             <EnrollmentForm
               lockParticipants
+              gradingOnly={!canManage}
               submitLabel="Save changes"
               defaultValues={{
                 student_id: editing.student_id,

@@ -1,10 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
+import { requireCapability } from "@/features/auth/permissions";
 import { useCreateStudent } from "@/features/students/queries";
 import { StudentForm } from "@/features/students/student-form";
 
 export const Route = createFileRoute("/_authed/students/new")({
+  beforeLoad: requireCapability("manageRecords"),
   component: NewStudentPage,
 });
 

@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -16,6 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requireCapability } from "@/features/auth/permissions";
+import { useAccess } from "@/features/auth/use-access";
 import { studentsQueryOptions, useDeleteStudent } from "@/features/students/queries";
 
 const searchSchema = z.object({
@@ -24,6 +26,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/_authed/students/")({
   validateSearch: searchSchema,
+  beforeLoad: requireCapability("viewStudents"),
   loaderDeps: ({ search }) => ({ q: search.q ?? "" }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(studentsQueryOptions(deps.q)),
   component: StudentsPage,
@@ -31,18 +34,27 @@ export const Route = createFileRoute("/_authed/students/")({
 
 function StudentsPage() {
   const { q = "" } = Route.useSearch();
+  const router = useRouter();
   const navigate = Route.useNavigate();
   const { data: students } = useSuspenseQuery(studentsQueryOptions(q));
   const deleteStudent = useDeleteStudent();
-  const [term, setTerm] = useState(q);
+  const { can } = useAccess();
+  // Text being typed that isn't in the URL yet. Otherwise the search box shows the URL's `q`.
+  const [draft, setDraft] = useState<string>();
 
   // Debounce typing into the URL so the search is shareable and back-button friendly.
   useEffect(() => {
-    const id = setTimeout(() => {
-      if (term !== q) void navigate({ search: { q: term || undefined }, replace: true });
+    if (draft === undefined) return;
+    const { href } = router.state.location;
+    const id = setTimeout(async () => {
+      // If the user followed a link since typing, leave them where they went.
+      if (router.state.location.href === href) {
+        await navigate({ search: { q: draft || undefined }, replace: true });
+      }
+      setDraft((current) => (current === draft ? undefined : current));
     }, 300);
     return () => clearTimeout(id);
-  }, [term, q, navigate]);
+  }, [draft, navigate, router]);
 
   return (
     <>
@@ -50,12 +62,14 @@ function StudentsPage() {
         title="Students"
         description={`${students.length} student${students.length === 1 ? "" : "s"}`}
         actions={
-          <Button asChild>
-            <Link to="/students/new">
-              <Plus />
-              New student
-            </Link>
-          </Button>
+          can("manageRecords") && (
+            <Button asChild>
+              <Link to="/students/new">
+                <Plus />
+                New student
+              </Link>
+            </Button>
+          )
         }
       />
       <div className="relative mb-4 max-w-sm">
@@ -63,8 +77,8 @@ function StudentsPage() {
         <Input
           placeholder="Search name, number, or email…"
           className="pl-8"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
+          value={draft ?? q}
+          onChange={(e) => setDraft(e.target.value)}
         />
       </div>
       <Card className="py-0">
@@ -103,16 +117,18 @@ function StudentsPage() {
                 <TableCell className="hidden sm:table-cell">{s.program}</TableCell>
                 <TableCell>{s.year_level}</TableCell>
                 <TableCell>
-                  <ConfirmDelete
-                    title="Delete student?"
-                    description={`${s.first_name} ${s.last_name} and all of their enrollments will be permanently removed.`}
-                    onConfirm={() => deleteStudent.mutate(s.id)}
-                    trigger={
-                      <Button variant="ghost" size="icon" aria-label="Delete student">
-                        <Trash2 />
-                      </Button>
-                    }
-                  />
+                  {can("deleteRecords") && (
+                    <ConfirmDelete
+                      title="Delete student?"
+                      description={`${s.first_name} ${s.last_name} and all of their enrollments will be permanently removed.`}
+                      onConfirm={() => deleteStudent.mutate(s.id)}
+                      trigger={
+                        <Button variant="ghost" size="icon" aria-label="Delete student">
+                          <Trash2 />
+                        </Button>
+                      }
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             ))}

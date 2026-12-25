@@ -3,14 +3,26 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BookOpen, ClipboardList, UserCheck, Users } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAccess } from "@/features/auth/use-access";
 import { statsQueryOptions } from "@/features/dashboard/queries";
+import { studentQueryOptions } from "@/features/students/queries";
+import { StudentDashboard } from "@/features/students/student-dashboard";
 
 export const Route = createFileRoute("/_authed/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(statsQueryOptions()),
+  loader: async ({ context: { queryClient, role, studentId } }) => {
+    if (role !== "student") await queryClient.ensureQueryData(statsQueryOptions());
+    else if (studentId) await queryClient.ensureQueryData(studentQueryOptions(studentId));
+  },
   component: Dashboard,
 });
 
 function Dashboard() {
+  const { role, studentId } = useAccess();
+  return role === "student" ? <StudentDashboard studentId={studentId} /> : <StatsDashboard />;
+}
+
+function StatsDashboard() {
+  const { role } = useAccess();
   const { data: stats } = useSuspenseQuery(statsQueryOptions());
 
   const cards = [
@@ -22,7 +34,14 @@ function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Overview of your institution's records." />
+      <PageHeader
+        title="Dashboard"
+        description={
+          role === "teacher"
+            ? "Student and enrollment counts cover the courses you teach."
+            : "Overview of your institution's records."
+        }
+      />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, to }) => (
           <Link key={label} to={to} className="rounded-xl focus-visible:outline-2">

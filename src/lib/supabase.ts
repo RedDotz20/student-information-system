@@ -11,6 +11,9 @@ const friendlyMessages: Record<string, string> = {
   "23505": "A record with the same unique value already exists.",
   "23503": "This record is referenced by, or references, a missing record.",
   "23514": "One of the values is out of the allowed range.",
+  "42501": "You don't have permission to do that.",
+  // `.single()` matched no row: Row Level Security hid it, or it was deleted.
+  PGRST116: "This record no longer exists, or you don't have permission to change it.",
 };
 
 /** Turn a Supabase/PostgREST error into a thrown Error with a readable message. */
