@@ -13,7 +13,11 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const newPasswordSchema = z
   .object({
-    password: z.string().min(8, "Use at least 8 characters"),
+    password: z
+      .string()
+      .min(12, "Use at least 12 characters")
+      // bcrypt ignores everything after 72 bytes.
+      .refine((v) => new TextEncoder().encode(v).length <= 72, "Use a shorter password"),
     confirmPassword: z.string(),
   })
   .refine((v) => v.password === v.confirmPassword, {
@@ -28,11 +32,16 @@ export const emailLinkSearchSchema = z.object({
   type: z.enum(["invite", "recovery"]).optional().catch(undefined),
 });
 
-/** Only allow same-origin relative redirects (e.g. "/students"), never "//evil.com". */
+/** Only allow same-origin relative redirects (e.g. "/students"), never "//evil.com" or "/\evil.com". */
 export const redirectSearchSchema = z.object({
   redirect: z
     .string()
-    .regex(/^\/(?!\/)/)
+    .regex(/^\/(?!\/)[^\\\p{Cc}]*$/u)
     .optional()
     .catch(undefined),
+});
+
+export const loginSearchSchema = redirectSearchSchema.extend({
+  /** Set when inactivity ended the session. */
+  idle: z.boolean().optional().catch(undefined),
 });

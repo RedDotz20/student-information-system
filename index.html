@@ -10,12 +10,8 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6f8" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1519" />
     <title>Student Information System</title>
-      <script>
-      try {
-        const a = localStorage.getItem("accent");
-        if (a) document.documentElement.dataset.accent = a;
-      } catch {}
-    </script>
+    <!-- Blocking, so the accent is set before first paint. A file, because the CSP forbids inline scripts. -->
+    <script src="/accent.js"></script>
   </head>
   <body>
     <noscript>Student Information System needs JavaScript. Turn it on in your browser, then reload.</noscript>

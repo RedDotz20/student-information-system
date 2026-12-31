@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
 import { AppSidebar } from "@/components/app-sidebar";
+import { currentIdleState } from "@/features/auth/idle";
+import { IdleSignOut } from "@/features/auth/idle-sign-out";
 import { getSession, isAdminQueryOptions, isStaffQueryOptions } from "@/features/auth/session";
 
 /** Pathless layout: every route under `_authed/` requires a signed-in staff member. */
@@ -7,7 +9,8 @@ export const Route = createFileRoute("/_authed")({
   beforeLoad: async ({ location, context }) => {
     const session = await getSession();
     if (!session) {
-      throw redirect({ to: "/login", search: { redirect: location.href } });
+      const idle = currentIdleState() === "idle" || undefined;
+      throw redirect({ to: "/login", search: { redirect: location.href, idle } });
     }
     const isStaff = await context.queryClient.ensureQueryData(isStaffQueryOptions(session.user.id));
     if (!isStaff) throw redirect({ to: "/no-access" });
@@ -35,6 +38,7 @@ function AuthedLayout() {
       >
         Skip to main content
       </a>
+      <IdleSignOut />
       <AppSidebar email={session.user.email ?? ""} isAdmin={isAdmin} />
       <div className="lg:pl-60 print:pl-0">
         <div

@@ -65,7 +65,7 @@ restore, and the route guard uses it to show the **Backup & restore** page.
 ### `export_backup`
 `export_backup() → jsonb`. Administrators only (`42501` otherwise). Returns every record in one snapshot:
 `{ format: "sis-backup", version: 1, exported_at, school_profile, tables: { <table>: [rows] } }`.
-Logins, the audit log and storage files are not included.
+Logins, the audit log and storage files are not included. Each call is recorded in the audit log.
 
 ### `restore_backup`
 `restore_backup(p_backup jsonb, p_mode text) → jsonb`. Administrators only. One transaction.

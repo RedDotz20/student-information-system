@@ -68,9 +68,13 @@ re-applies migrations plus `supabase/seed.sql`.
    **Publishable key** into `.env.local`. The commented "Hosted" block in `.env.example` shows the
    format.
 4. In **Authentication → URL Configuration**, set the Site URL to your app URL, and add your app
-   URLs (e.g. `http://localhost:5173` and your production domain) to the redirect URLs.
+   URLs (e.g. `http://localhost:5173` and your production domain) to the redirect URLs. Use exact
+   URLs, not wildcards.
 5. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**.
-   `config.toml` only configures the local stack; hosted settings are set in the dashboard.
+   `config.toml` only configures the local stack; hosted settings are set in the dashboard. For the
+   Email provider, also set the minimum password length to **12** and turn on **Secure password
+   change**. If your plan includes them, turn on **leaked password protection**, and set a session
+   time limit and inactivity timeout under **Authentication → Sessions**.
 6. In **Authentication → Emails**, replace the **Invite user** and **Reset password** templates with
    `supabase/templates/invite.html` and `supabase/templates/recovery.html`. They link to
    `/reset-password`, where the user sets a password.
@@ -96,6 +100,10 @@ not just the container, so `127.0.0.1` only works on the machine running it.
 ```bash
 docker compose --env-file .env.local up -d --build   # http://localhost:8080
 ```
+
+Caddy serves plain HTTP and sends the security headers, including a Content-Security-Policy that only
+lets the app connect to `VITE_SUPABASE_URL`. In production, put HTTPS in front or replace `:80` in the
+`Caddyfile` with your domain. On another static host, set the same headers there.
 
 ## Changing the database schema
 
@@ -200,6 +208,8 @@ where user_id = (select id from auth.users where email = 'registrar@school.edu')
 - A backup is one JSON file with every record (school profile, school years, personnel, learners,
   sections, enrollments, documents, subjects, grades, attendance, core values). It does not include
   logins, the audit log, or scanned document files.
+- The file is **not encrypted** and holds personal data. Keep it on an encrypted drive, never in email
+  or chat, and delete copies you no longer need. Each download is recorded in the audit log.
 - **Replace** deletes all records and loads the backup. The page first asks you to download a copy
   of the current data.
 - **Merge** keeps current records and upserts the backup by record ID: the backup's values win, and
@@ -211,3 +221,6 @@ where user_id = (select id from auth.users where email = 'registrar@school.edu')
 ## Security notes
 - Only the publishable (anon) key ships to the browser. Never put the secret or `service_role`
   key in a `VITE_*` variable.
+- The app signs a user out after 30 minutes without activity.
+- Two-step sign-in is not used, so one stolen password opens every record. Use a long password that
+  is used nowhere else, and remove access as soon as someone leaves.

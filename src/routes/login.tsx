@@ -6,14 +6,15 @@ import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthCard } from "@/features/auth/auth-card";
+import { recordActivity } from "@/features/auth/idle";
 import { PasswordInput } from "@/features/auth/password-input";
-import { type LoginInput, loginSchema, redirectSearchSchema } from "@/features/auth/schema";
+import { type LoginInput, loginSchema, loginSearchSchema } from "@/features/auth/schema";
 import { getSession } from "@/features/auth/session";
 import { pageTitle } from "@/lib/page-title";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: redirectSearchSchema,
+  validateSearch: loginSearchSchema,
   beforeLoad: async ({ search }) => {
     if (await getSession()) throw redirect({ href: search.redirect ?? "/" });
   },
@@ -35,6 +36,8 @@ function LoginPage() {
   });
 
   const onSubmit = async (values: LoginInput) => {
+    // Before signing in: an old time would end the new session at once.
+    recordActivity();
     const { error } = await supabase.auth.signInWithPassword(values);
     if (error) {
       setError("root", { message: error.message });
@@ -57,6 +60,11 @@ function LoginPage() {
         </>
       }
     >
+      {search.idle && (
+        <p role="status" className="text-sm">
+          You were signed out because the app wasn't used for 30 minutes.
+        </p>
+      )}
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
           <FormField required id="email" label="Email" error={errors.email}>
