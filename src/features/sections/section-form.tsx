@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UnsavedChanges } from "@/components/unsaved-changes";
 import { programs, type SectionFormValues, sectionFormSchema } from "./schema";
 
 export const emptySection: SectionFormValues = {
@@ -44,7 +45,7 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<SectionFormValues>({
     resolver: zodResolver(sectionFormSchema),
     defaultValues,
@@ -54,12 +55,13 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <UnsavedChanges dirty={isDirty && !isSubmitting} />
       <FieldGroup>
-        <FormField id="name" label="Section name" error={errors.name}>
+        <FormField required id="name" label="Section name" error={errors.name}>
           <Input placeholder="St. Clare" {...register("name")} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="program" label="Program" error={errors.program}>
+          <FormField required id="program" label="Program" error={errors.program}>
             <Controller
               control={control}
               name="program"
@@ -71,7 +73,7 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
                     if (v === "sned") setValue("grade", null);
                   }}
                 >
-                  <SelectTrigger id="program" className="w-full">
+                  <SelectTrigger ref={field.ref} id="program" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -86,6 +88,7 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
             />
           </FormField>
           <FormField
+            required={!isSned}
             id="grade"
             label="Grade"
             description={
@@ -98,10 +101,10 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
               name="grade"
               render={({ field }) => (
                 <GradeSelect
+                  ref={field.ref}
                   id="grade"
                   value={isSned ? null : field.value}
                   onChange={field.onChange}
-                  invalid={!!errors.grade}
                   placeholder={isSned ? "Mixed grades" : undefined}
                 />
               )}
@@ -120,7 +123,7 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
                     if (picked) setValue("adviser_name", picked.name);
                   }}
                 >
-                  <SelectTrigger id="adviser_id" className="w-full">
+                  <SelectTrigger ref={field.ref} id="adviser_id" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -136,7 +139,11 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
             />
           </FormField>
           {!adviserId && (
-            <FormField id="adviser_name" label="Adviser name" error={errors.adviser_name}>
+            <FormField
+              id="adviser_name"
+              label="Adviser name (optional)"
+              error={errors.adviser_name}
+            >
               <Input {...register("adviser_name")} />
             </FormField>
           )}
@@ -148,7 +155,7 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
           <Input placeholder="7:10-3:30 PM" {...register("schedule")} />
         </FormField>
         <div>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : submitLabel}
           </Button>
         </div>

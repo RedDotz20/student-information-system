@@ -7,9 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatDateTime } from "@/lib/format";
 import { type AuditEntry, changedFields } from "./api";
-
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export function AuditTable({
   entries,
@@ -20,7 +19,7 @@ export function AuditTable({
 }) {
   const columns = showTable ? 4 : 3;
   return (
-    <Table>
+    <Table aria-label="Changes">
       <TableHeader>
         <TableRow>
           <TableHead>When</TableHead>
@@ -39,7 +38,9 @@ export function AuditTable({
         )}
         {entries.map((e) => (
           <TableRow key={e.id}>
-            <TableCell className="whitespace-nowrap">{dateTime.format(new Date(e.at))}</TableCell>
+            <TableCell className="whitespace-nowrap">
+              <time dateTime={e.at}>{formatDateTime(new Date(e.at))}</time>
+            </TableCell>
             {showTable && <TableCell className="font-mono text-xs">{e.table_name}</TableCell>}
             <TableCell>
               <Badge variant={e.action === "delete" ? "destructive" : "secondary"}>

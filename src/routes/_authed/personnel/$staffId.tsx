@@ -16,6 +16,7 @@ import {
 } from "@/features/personnel/queries";
 import { staffCategories } from "@/features/personnel/schema";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/personnel/$staffId")({
   loader: async ({ context, params }) => {
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/_authed/personnel/$staffId")({
     ]);
     if (!member) throw notFound();
   },
+  head: () => pageTitle("Personnel record"),
   component: StaffMemberPage,
 });
 
@@ -56,7 +58,9 @@ function StaffMemberPage() {
             title="Delete personnel?"
             description="This record will be permanently removed. Sections they advise keep the adviser's name but lose the link."
             onConfirm={() =>
-              remove.mutate(staffId, { onSuccess: () => navigate({ to: "/personnel" }) })
+              remove.mutate(staffId, {
+                onSuccess: () => navigate({ to: "/personnel", ignoreBlocker: true }),
+              })
             }
             trigger={
               <Button variant="destructive">
@@ -97,7 +101,7 @@ function StaffMemberPage() {
                       <Link
                         to="/sections/$sectionId"
                         params={{ sectionId: s.id }}
-                        className="hover:underline"
+                        className="record-link"
                       >
                         {s.program === "sned" ? "SNED" : gradeLabel(s.grade ?? 0)} – {s.name}
                       </Link>

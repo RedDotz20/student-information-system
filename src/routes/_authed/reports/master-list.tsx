@@ -21,12 +21,14 @@ import {
 } from "@/features/reports/master-list";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/master-list")({
   loader: async ({ context }) => {
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(masterListQueryOptions(year.id));
   },
+  head: () => pageTitle("Master list"),
   component: MasterListPage,
 });
 
@@ -63,7 +65,7 @@ function MasterListPage() {
         <p className="text-muted-foreground">No learners enrolled yet.</p>
       ) : (
         <Card className="py-0 print:border-0 print:shadow-none">
-          <Table>
+          <Table aria-label="Master list of students">
             <TableHeader>
               <TableRow>
                 {onScreen.map((c) => (

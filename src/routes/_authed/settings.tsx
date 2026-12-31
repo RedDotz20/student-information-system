@@ -9,6 +9,7 @@ import {
   useUpdateSchoolProfile,
 } from "@/features/school-profile/queries";
 import { SchoolProfileForm } from "@/features/school-profile/school-profile-form";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/settings")({
   loader: ({ context }) =>
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authed/settings")({
       context.queryClient.ensureQueryData(schoolProfileQueryOptions()),
       context.queryClient.ensureQueryData(recentAuditQueryOptions()),
     ]),
+  head: () => pageTitle("Settings"),
   component: SettingsPage,
 });
 

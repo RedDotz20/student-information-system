@@ -61,6 +61,7 @@ export function SearchInput({
   const [active, setActive] = useState(-1);
   const [suggestTerm, setSuggestTerm] = useState("");
   const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const id = setTimeout(() => setSuggestTerm(term.trim()), 200);
@@ -85,7 +86,13 @@ export function SearchInput({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (!showList) return;
+    if (!showList) {
+      if (e.key === "ArrowDown" && suggest && term.trim()) {
+        e.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
@@ -123,6 +130,7 @@ export function SearchInput({
     <div className="relative w-full sm:w-72">
       <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
+        ref={input}
         type="search"
         role={suggest ? "combobox" : undefined}
         aria-label={label}
@@ -151,10 +159,21 @@ export function SearchInput({
           onClick={() => {
             setTerm("");
             setOpen(false);
+            input.current?.focus();
           }}
         >
           <X />
         </Button>
+      )}
+      {suggest && (
+        <p role="status" className="sr-only">
+          {showList &&
+            !isFetching &&
+            suggestTerm === term.trim() &&
+            (suggestions.length === 0
+              ? "No matches"
+              : `${suggestions.length} suggestion${suggestions.length === 1 ? "" : "s"}`)}
+        </p>
       )}
       {showList && (
         <div

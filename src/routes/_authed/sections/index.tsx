@@ -43,6 +43,7 @@ import {
 import { programs } from "@/features/sections/schema";
 import { emptySection, SectionForm } from "@/features/sections/section-form";
 import { allGrades, gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 const searchSchema = listSearchSchema.extend({
   grade: z.number().int().min(-1).max(12).optional().catch(undefined),
@@ -69,6 +70,7 @@ export const Route = createFileRoute("/_authed/sections/")({
       context.queryClient.ensureQueryData(personnelQueryOptions()),
     ]);
   },
+  head: () => pageTitle("Sections"),
   component: SectionsPage,
 });
 
@@ -94,7 +96,7 @@ const columns: Column<SectionListRow>[] = [
       <Link
         to="/sections/$sectionId"
         params={{ sectionId: s.id }}
-        className="font-medium hover:underline"
+        className="record-link font-medium"
       >
         {s.name}
       </Link>

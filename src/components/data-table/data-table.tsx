@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   ArrowDown,
@@ -36,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { ExportValue } from "@/features/reports/export";
+import { formatNumber } from "@/lib/format";
 import { nextSort, type PageSize, pageCount, pageSizes, type Sort } from "./list-params";
 
 export type Column<T> = {
@@ -166,11 +168,14 @@ export function DataTable<T>({
     if (rows.length === 0 && page > 1) onPageChange(total > 0 ? pages : 1);
   }, [rows.length, page, total, pages, onPageChange]);
 
+  // Lists load through their route, so a pending route means these rows are about to change.
+  const loading = useRouterState({ select: (s) => s.status === "pending" });
+
   const selectable = bulkActions !== undefined;
   const colSpan = visible.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0);
 
   return (
-    <section aria-label={label} className="grid gap-3">
+    <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {toolbar}
         {hideable.length > 0 && (
@@ -199,10 +204,14 @@ export function DataTable<T>({
         )}
       </div>
 
+      {/* Always mounted: a live region added together with its text is not announced. */}
+      <p aria-live="polite" className="sr-only">
+        {selected.size > 0 && `${selected.size} selected`}
+      </p>
       <div className="overflow-hidden rounded-lg border bg-card">
         {selected.size > 0 && bulkActions && (
           <div className="flex flex-wrap items-center gap-2 border-b bg-highlight px-3 py-2 text-highlight-foreground">
-            <p className="font-medium text-sm" aria-live="polite">
+            <p className="font-medium text-sm">
               {selected.size} selected
               {selected.size > selectedOnPage && (
                 <span className="font-normal opacity-80">
@@ -221,22 +230,24 @@ export function DataTable<T>({
           </div>
         )}
 
-        <Table aria-label={label} className="tabular-nums">
+        <Table aria-label={label} aria-busy={loading} className="tabular-nums">
           <TableHeader className="bg-muted/60">
             <TableRow className="hover:bg-transparent">
               {selectable && (
                 <TableHead className="w-10 pl-3">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all rows on this page"
-                    className="size-4 accent-primary align-middle"
-                    checked={allOnPage}
-                    ref={(el) => {
-                      if (el) el.indeterminate = selectedOnPage > 0 && !allOnPage;
-                    }}
-                    onChange={togglePage}
-                    disabled={rows.length === 0}
-                  />
+                  <label className="-m-2 inline-flex p-2 pointer-coarse:-m-3.5 pointer-coarse:p-3.5">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all rows on this page"
+                      className="size-4 accent-primary align-middle"
+                      checked={allOnPage}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selectedOnPage > 0 && !allOnPage;
+                      }}
+                      onChange={togglePage}
+                      disabled={rows.length === 0}
+                    />
+                  </label>
                 </TableHead>
               )}
               {visible.map((c) => {
@@ -302,13 +313,15 @@ export function DataTable<T>({
                 >
                   {selectable && (
                     <TableCell className="pl-3">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${rowLabel(row)}`}
-                        className="size-4 accent-primary align-middle"
-                        checked={isSelected}
-                        onChange={() => toggleRow(id)}
-                      />
+                      <label className="-m-2 inline-flex p-2 pointer-coarse:-m-3.5 pointer-coarse:p-3.5">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${rowLabel(row)}`}
+                          className="size-4 accent-primary align-middle"
+                          checked={isSelected}
+                          onChange={() => toggleRow(id)}
+                        />
+                      </label>
                     </TableCell>
                   )}
                   {visible.map((c) => (
@@ -332,7 +345,7 @@ export function DataTable<T>({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-3 py-2 text-muted-foreground text-sm">
           <p aria-live="polite">
-            {total === 0 ? "No results" : `${first}–${last} of ${total.toLocaleString()}`}
+            {total === 0 ? "No results" : `${first}–${last} of ${formatNumber(total)}`}
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
@@ -397,6 +410,6 @@ export function DataTable<T>({
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

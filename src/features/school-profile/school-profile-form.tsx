@@ -32,23 +32,23 @@ export function SchoolProfileForm({ profile, onSubmit }: SchoolProfileFormProps)
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
-        <FormField id="name" label="School name" error={errors.name}>
+        <FormField required id="name" label="School name" error={errors.name}>
           <Input {...register("name")} />
         </FormField>
-        <FormField id="address" label="Address" error={errors.address}>
+        <FormField id="address" label="Address (optional)" error={errors.address}>
           <Input {...register("address")} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="phones" label="Telephone numbers" error={errors.phones}>
+          <FormField id="phones" label="Telephone numbers (optional)" error={errors.phones}>
             <Input {...register("phones")} />
           </FormField>
-          <FormField id="emails" label="Email addresses" error={errors.emails}>
+          <FormField id="emails" label="Email addresses (optional)" error={errors.emails}>
             <Input {...register("emails")} />
           </FormField>
         </div>
         <FormField
           id="prepared_by"
-          label="Prepared by"
+          label="Prepared by (optional)"
           description="Printed at the bottom of reports."
           error={errors.prepared_by}
         >
@@ -56,14 +56,14 @@ export function SchoolProfileForm({ profile, onSubmit }: SchoolProfileFormProps)
         </FormField>
         <FormField
           id="principal_name"
-          label="Principal"
+          label="Principal (optional)"
           description="Signs the SF9 report cards."
           error={errors.principal_name}
         >
           <Input {...register("principal_name")} />
         </FormField>
         <div>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : "Save profile"}
           </Button>
         </div>

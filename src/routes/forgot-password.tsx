@@ -2,18 +2,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthCard } from "@/features/auth/auth-card";
 import { type ForgotPasswordInput, forgotPasswordSchema } from "@/features/auth/schema";
+import { pageTitle } from "@/lib/page-title";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/forgot-password")({
   validateSearch: z.object({ expired: z.boolean().optional().catch(undefined) }),
+  head: () => pageTitle("Reset your password"),
   component: ForgotPasswordPage,
 });
 
@@ -23,6 +24,7 @@ function ForgotPasswordPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordInput>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -34,7 +36,7 @@ function ForgotPasswordPage() {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     if (error) {
-      toast.error(error.message);
+      setError("root", { message: error.message });
       return;
     }
     setSent(true);
@@ -62,10 +64,16 @@ function ForgotPasswordPage() {
                 That link is invalid or has expired. Request a new one.
               </p>
             )}
-            <FormField id="email" label="Email" error={errors.email}>
+            <FormField required id="email" label="Email" error={errors.email}>
               <Input type="email" autoComplete="email" {...register("email")} />
             </FormField>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <FieldError errors={[errors.root]} />
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
               {isSubmitting ? "Sending…" : "Send reset link"}
             </Button>
           </FieldGroup>

@@ -71,7 +71,7 @@ export function DocumentsCard({ studentId }: { studentId: string }) {
         </CardAction>
       </CardHeader>
       {documents.length > 0 && (
-        <Table>
+        <Table aria-label="Documents">
           <TableHeader>
             <TableRow>
               <TableHead>Document</TableHead>

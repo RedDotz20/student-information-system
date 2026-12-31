@@ -10,6 +10,7 @@ Staff-only K-12 student information system (Philippine DepEd). React SPA talking
 pnpm check                                # Biome lint + format + imports (writes)
 pnpm lint && pnpm typecheck && pnpm test && pnpm build   # CI `check` job
 pnpm exec vitest run path/to/file.test.ts # one file; add -t "name" for one test
+pnpm test:e2e                             # Playwright + axe; needs db:start, local Supabase only
 pnpm db:start                             # local Supabase (needs Docker)
 pnpm db:reset                             # WIPES local data, re-applies migrations + seed
 pnpm db:test                              # all pgTAP; one file: pnpm exec supabase test db <path>
@@ -22,6 +23,7 @@ pnpm db:types                             # regenerate database.types.ts after s
 - `is_staff()` gates all data; `is_admin()` gates backup/restore. `staff` = logins, `staff_members` = personnel records.
 - `src/features/<domain>/`: `schema.ts` (Zod), `api.ts` (Supabase calls), `queries.ts` (TanStack Query). Mutations also invalidate related domains.
 - Use the `src/lib/supabase.ts` helpers (`unwrap*`, `searchFilters`) for Supabase calls. List pages keep filters in the URL and query server-side; copy `src/routes/_authed/students/index.tsx`.
+- Accessibility target is WCAG 2.2 AA. Wrap form controls in `FormField` (it links label, hint and error), give every route a `head` with `pageTitle()` (no learner names), name every `Table`, and render `UnsavedChanges` where typing can be lost.
 - Keep logic pure and testable (`grades/compute.ts`, `import/parse/*`); pass `today` as an argument.
 - Excel: `read-excel-file` / `write-excel-file` only; npm `xlsx` has a known CVE.
 

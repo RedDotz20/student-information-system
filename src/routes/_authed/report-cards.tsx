@@ -14,6 +14,7 @@ import { orderedLearners } from "@/features/grades/sheets";
 import { schoolProfileQueryOptions } from "@/features/school-profile/queries";
 import { sectionQueryOptions } from "@/features/sections/queries";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 const searchSchema = z.object({ section: z.uuid().catch("") });
 
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/_authed/report-cards")({
       context.queryClient.ensureQueryData(schoolProfileQueryOptions()),
     ]);
   },
+  head: () => pageTitle("Report cards"),
   component: ReportCardsPage,
 });
 
@@ -71,7 +73,7 @@ function ReportCardsPage() {
       {learners.length === 0 && (
         <p className="text-muted-foreground">No learners in this section yet.</p>
       )}
-      <div className="grid gap-6 print:block">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 print:block">
         {learners.map((l) => (
           <ReportCard
             key={l.id}

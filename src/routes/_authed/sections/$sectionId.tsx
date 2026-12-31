@@ -26,6 +26,7 @@ import {
 } from "@/features/sections/queries";
 import { SectionForm } from "@/features/sections/section-form";
 import { gradeLabel, strands } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/sections/$sectionId")({
   loader: async ({ context, params }) => {
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/_authed/sections/$sectionId")({
     ]);
     if (!section) throw notFound();
   },
+  head: () => pageTitle("Section"),
   component: SectionPage,
 });
 
@@ -71,7 +73,7 @@ function SectionPage() {
                 description="Learners in this section stay enrolled but will have no section assigned."
                 onConfirm={() =>
                   deleteSection.mutate(sectionId, {
-                    onSuccess: () => navigate({ to: "/sections" }),
+                    onSuccess: () => navigate({ to: "/sections", ignoreBlocker: true }),
                   })
                 }
                 trigger={
@@ -86,7 +88,7 @@ function SectionPage() {
         />
       </div>
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr] print:block">
-        <div>
+        <div className="min-w-0">
           <ReportHeader title={heading} subtitle={`SY ${section.school_year?.name ?? ""}`} />
           <dl className="mb-4 hidden grid-cols-3 gap-2 text-sm print:grid">
             <div>Adviser: {section.adviser_name ?? ""}</div>
@@ -94,7 +96,7 @@ function SectionPage() {
             <div>Time: {section.schedule ?? ""}</div>
           </dl>
           <Card className="py-0 print:border-0 print:shadow-none">
-            <Table>
+            <Table aria-label="Class list">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">No.</TableHead>
@@ -180,7 +182,7 @@ function ClassGroup({
             <Link
               to="/students/$studentId"
               params={{ studentId: m.student.id }}
-              className="hover:underline"
+              className="record-link"
             >
               {listName(m.student)}
             </Link>

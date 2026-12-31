@@ -19,12 +19,14 @@ import { ReportFooter, ReportHeader } from "@/features/school-profile/report-hea
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { listName } from "@/features/sections/class-list";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/documents")({
   loader: async ({ context }) => {
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(missingDocumentsQueryOptions(year.id));
   },
+  head: () => pageTitle("Incomplete documents"),
   component: IncompleteDocumentsPage,
 });
 
@@ -58,7 +60,7 @@ function IncompleteDocumentsPage() {
         <p className="text-muted-foreground">No learner has a document marked “To submit”.</p>
       ) : (
         <Card className="py-0 print:border-0 print:shadow-none">
-          <Table>
+          <Table aria-label="Incomplete documents">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">No.</TableHead>
@@ -77,7 +79,7 @@ function IncompleteDocumentsPage() {
                     <Link
                       to="/students/$studentId"
                       params={{ studentId: l.student.id }}
-                      className="hover:underline"
+                      className="record-link"
                     >
                       {listName(l.student)}
                     </Link>

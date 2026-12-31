@@ -18,6 +18,7 @@ import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { activeStatuses, listName, splitBySex } from "@/features/sections/class-list";
 import { sectionsQueryOptions } from "@/features/sections/queries";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/orientation")({
   loader: async ({ context }) => {
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_authed/reports/orientation")({
       context.queryClient.ensureQueryData(enrollmentsQueryOptions(year.id)),
     ]);
   },
+  head: () => pageTitle("Orientation attendance"),
   component: OrientationPage,
 });
 
@@ -65,7 +67,7 @@ function OrientationPage() {
       )}
       <div className="grid gap-6">
         {classes.map(({ section, male, female, unspecified }) => (
-          <section key={section.id} className="break-after-page">
+          <section key={section.id} className="min-w-0 break-after-page">
             <ReportHeader title="Orientation attendance" subtitle={`SY ${year.name}`} />
             <Card className="py-0 print:border-0 print:shadow-none">
               <CardHeader className="pt-6 print:px-0">
@@ -77,7 +79,7 @@ function OrientationPage() {
                   {section.schedule ?? "—"}
                 </p>
               </CardHeader>
-              <Table>
+              <Table aria-label="Orientation attendance">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10">No.</TableHead>

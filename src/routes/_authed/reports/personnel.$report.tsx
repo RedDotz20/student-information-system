@@ -22,12 +22,17 @@ import {
 } from "@/features/reports/personnel-reports";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import { listName } from "@/features/sections/class-list";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/personnel/$report")({
   loader: async ({ context, params }) => {
     if (!isPersonnelReportId(params.report)) throw notFound();
     await context.queryClient.ensureQueryData(personnelQueryOptions());
   },
+  head: ({ params }) =>
+    pageTitle(
+      isPersonnelReportId(params.report) ? personnelReports[params.report].title : "Report",
+    ),
   component: PersonnelReportPage,
 });
 
@@ -82,7 +87,7 @@ function PersonnelReportPage() {
         <p className="text-muted-foreground">No active personnel to list.</p>
       ) : (
         <Card className="py-0 print:border-0 print:shadow-none">
-          <Table>
+          <Table aria-label={report.title}>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">No.</TableHead>
@@ -108,7 +113,7 @@ function PersonnelReportPage() {
                       <Link
                         to="/personnel/$staffId"
                         params={{ staffId: m.id }}
-                        className="hover:underline"
+                        className="record-link"
                       >
                         {listName(m)}
                       </Link>

@@ -86,7 +86,7 @@ export function ImportSection() {
           <>
             <Card>
               <CardHeader>
-                <CardTitle>Ready to import</CardTitle>
+                <CardTitle as="h3">Ready to import</CardTitle>
                 <CardDescription>
                   Sheets used:{" "}
                   {[
@@ -166,12 +166,12 @@ function IssuesTable({ plan }: { plan: ImportPlan }) {
   return (
     <Card className="py-0">
       <CardHeader className="pt-6">
-        <CardTitle>Rows to check</CardTitle>
+        <CardTitle as="h3">Rows to check</CardTitle>
         <CardDescription>
           Rows with an error are skipped. Fix them in the workbook and import again.
         </CardDescription>
       </CardHeader>
-      <Table>
+      <Table aria-label="Rows to check">
         <TableHeader>
           <TableRow>
             <TableHead className="w-16">Row</TableHead>
@@ -246,12 +246,12 @@ function Reconciliation({ plan }: { plan: ImportPlan }) {
   return (
     <Card className="py-0">
       <CardHeader className="pt-6">
-        <CardTitle>Reconciliation</CardTitle>
+        <CardTitle as="h3">Reconciliation</CardTitle>
         <CardDescription>
           The master list is used as the source. Counts that differ between sheets are highlighted.
         </CardDescription>
       </CardHeader>
-      <Table>
+      <Table aria-label="Reconciliation">
         <TableHeader>
           <TableRow>
             <TableHead>Section</TableHead>
@@ -285,9 +285,9 @@ function Reconciliation({ plan }: { plan: ImportPlan }) {
       <CardContent className="grid gap-4 pb-6 sm:grid-cols-2">
         {lists.map((list) => (
           <section key={list.title}>
-            <h3 className="font-medium text-sm">
+            <h4 className="font-medium text-sm">
               {list.title} ({list.items.length})
-            </h3>
+            </h4>
             {list.items.length > 0 && (
               <ul className="mt-1 list-disc pl-5 text-sm">
                 {list.items.map((item) => (

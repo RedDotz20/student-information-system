@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import {
   Select,
   SelectContent,
@@ -10,19 +11,19 @@ import {
 import { gradeLabel, gradesByLevel } from "@/lib/grade-levels";
 
 type GradeSelectProps = {
+  ref?: Ref<HTMLButtonElement>;
   id: string;
   value: number | null | undefined;
   onChange: (grade: number) => void;
-  invalid?: boolean;
   placeholder?: string;
 };
 
 /** Grade picker grouped by level (Preschool, Elementary, JHS, SHS). */
 export function GradeSelect({
+  ref,
   id,
   value,
   onChange,
-  invalid,
   placeholder = "Select a grade",
 }: GradeSelectProps) {
   return (
@@ -30,7 +31,7 @@ export function GradeSelect({
       value={value === null || value === undefined ? "" : String(value)}
       onValueChange={(v) => onChange(Number(v))}
     >
-      <SelectTrigger id={id} aria-invalid={invalid} className="w-full">
+      <SelectTrigger ref={ref} id={id} className="w-full">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

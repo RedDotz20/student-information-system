@@ -31,14 +31,18 @@ import {
 } from "@/features/school-years/queries";
 import { nextSchoolYearName } from "@/features/school-years/schema";
 import { SchoolYearForm } from "@/features/school-years/school-year-form";
+import { formatDate } from "@/lib/format";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/school-years")({
   loader: ({ context }) => context.queryClient.ensureQueryData(schoolYearsQueryOptions()),
+  head: () => pageTitle("School years"),
   component: SchoolYearsPage,
 });
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const formatDate = (d: string | null) => (d ? dateFormat.format(new Date(`${d}T00:00`)) : "—");
+function Day({ date }: { date: string | null }) {
+  return date ? <time dateTime={date}>{formatDate(new Date(`${date}T00:00`))}</time> : "—";
+}
 
 function SchoolYearsPage() {
   const { data: years } = useSuspenseQuery(schoolYearsQueryOptions());
@@ -55,13 +59,15 @@ function SchoolYearsPage() {
       />
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <Card className="py-0">
-          <Table>
+          <Table aria-label="School years">
             <TableHeader>
               <TableRow>
                 <TableHead>School year</TableHead>
                 <TableHead>First day</TableHead>
                 <TableHead>Last day</TableHead>
-                <TableHead className="w-80" />
+                <TableHead className="w-80">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -70,14 +76,20 @@ function SchoolYearsPage() {
                   <TableCell className="font-medium">
                     {y.name} {y.is_current && <Badge className="ml-2">Current</Badge>}
                   </TableCell>
-                  <TableCell>{formatDate(y.start_date)}</TableCell>
-                  <TableCell>{formatDate(y.end_date)}</TableCell>
+                  <TableCell>
+                    <Day date={y.start_date} />
+                  </TableCell>
+                  <TableCell>
+                    <Day date={y.end_date} />
+                  </TableCell>
                   <TableCell className="space-x-2 text-right">
                     {years[i + 1] && (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button variant="outline" size="sm" disabled={rollover.isPending}>
-                            Roll over from {years[i + 1].name}
+                            {rollover.isPending && rollover.variables.to === y.id
+                              ? "Rolling over…"
+                              : `Roll over from ${years[i + 1].name}`}
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
@@ -104,14 +116,33 @@ function SchoolYearsPage() {
                       </AlertDialog>
                     )}
                     {!y.is_current && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={setCurrent.isPending}
-                        onClick={() => setCurrent.mutate(y.id)}
-                      >
-                        Make current
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={setCurrent.isPending}
+                            aria-label={`Make ${y.name} current`}
+                          >
+                            Make current
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Make {y.name} the current year?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Every staff member will see {y.name} on the dashboard, lists, grades
+                              and reports. You can switch back at any time.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => setCurrent.mutate(y.id)}>
+                              Make current
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     )}
                   </TableCell>
                 </TableRow>

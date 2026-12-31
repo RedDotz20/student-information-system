@@ -58,7 +58,7 @@ function OptionalSelect({
           value={field.value || NONE}
           onValueChange={(v) => field.onChange(v === NONE ? "" : v)}
         >
-          <SelectTrigger id={id} className="w-full">
+          <SelectTrigger ref={field.ref} id={id} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -101,7 +101,7 @@ export function SubjectForm({
       noValidate
     >
       <FieldGroup>
-        <FormField id={id("name")} label="Subject" error={errors.name}>
+        <FormField required id={id("name")} label="Subject" error={errors.name}>
           <Input placeholder="Mathematics" {...register("name")} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -114,13 +114,18 @@ export function SubjectForm({
               options={parents.map((p) => [p.id, p.name])}
             />
           </FormField>
-          <FormField id={id("order")} label="Order on the report card" error={errors.sort_order}>
+          <FormField
+            required
+            id={id("order")}
+            label="Order on the report card"
+            error={errors.sort_order}
+          >
             <Input inputMode="numeric" {...register("sort_order")} />
           </FormField>
         </div>
         {seniorHigh && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id={id("semester")} label="Semester" error={errors.semester}>
+            <FormField required id={id("semester")} label="Semester" error={errors.semester}>
               <OptionalSelect
                 id={id("semester")}
                 control={control}
@@ -143,7 +148,7 @@ export function SubjectForm({
           </div>
         )}
         <div>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : submitLabel}
           </Button>
         </div>

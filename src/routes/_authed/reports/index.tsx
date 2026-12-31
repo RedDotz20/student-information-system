@@ -4,8 +4,10 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { personnelReports } from "@/features/reports/personnel-reports";
 import { rosterReports } from "@/features/reports/roster-reports";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/")({
+  head: () => pageTitle("Reports"),
   component: ReportsPage,
 });
 

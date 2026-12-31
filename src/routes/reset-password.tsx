@@ -4,15 +4,16 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { AuthCard } from "@/features/auth/auth-card";
+import { PasswordInput } from "@/features/auth/password-input";
 import {
   emailLinkSearchSchema,
   type NewPasswordInput,
   newPasswordSchema,
 } from "@/features/auth/schema";
 import { getSession } from "@/features/auth/session";
+import { pageTitle } from "@/lib/page-title";
 import { supabase } from "@/lib/supabase";
 
 /** Landing page for invite and password-recovery email links; also works for any signed-in user. */
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/reset-password")({
     if (!session) throw redirect({ to: "/forgot-password" });
     return { session };
   },
+  head: () => pageTitle("Choose a password"),
   component: ResetPasswordPage,
 });
 
@@ -41,6 +43,7 @@ function ResetPasswordPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<NewPasswordInput>({
     resolver: zodResolver(newPasswordSchema),
@@ -50,7 +53,7 @@ function ResetPasswordPage() {
   const onSubmit = async ({ password }: NewPasswordInput) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      toast.error(error.message);
+      setError("root", { message: error.message });
       return;
     }
     toast.success("Password saved");
@@ -65,13 +68,19 @@ function ResetPasswordPage() {
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
-          <FormField id="password" label="New password" error={errors.password}>
-            <Input type="password" autoComplete="new-password" {...register("password")} />
+          <FormField required id="password" label="New password" error={errors.password}>
+            <PasswordInput autoComplete="new-password" {...register("password")} />
           </FormField>
-          <FormField id="confirmPassword" label="Confirm password" error={errors.confirmPassword}>
-            <Input type="password" autoComplete="new-password" {...register("confirmPassword")} />
+          <FormField
+            required
+            id="confirmPassword"
+            label="Confirm password"
+            error={errors.confirmPassword}
+          >
+            <PasswordInput autoComplete="new-password" {...register("confirmPassword")} />
           </FormField>
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <FieldError errors={[errors.root]} />
+          <Button type="submit" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : "Save password"}
           </Button>
         </FieldGroup>

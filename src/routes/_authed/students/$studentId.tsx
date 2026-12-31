@@ -31,6 +31,7 @@ import {
 } from "@/features/students/queries";
 import { StudentForm } from "@/features/students/student-form";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/students/$studentId")({
   loader: async ({ context, params }) => {
@@ -45,6 +46,7 @@ export const Route = createFileRoute("/_authed/students/$studentId")({
       context.queryClient.ensureQueryData(studentDocumentsQueryOptions(params.studentId)),
     ]);
   },
+  head: () => pageTitle("Student record"),
   component: StudentDetailPage,
 });
 
@@ -82,7 +84,7 @@ function StudentDetailPage() {
             description="This student and all of their enrollments will be permanently removed."
             onConfirm={() =>
               deleteStudent.mutate(studentId, {
-                onSuccess: () => navigate({ to: "/students" }),
+                onSuccess: () => navigate({ to: "/students", ignoreBlocker: true }),
               })
             }
             trigger={
@@ -137,7 +139,7 @@ function StudentDetailPage() {
               <CardHeader>
                 <CardTitle>Earlier school years</CardTitle>
               </CardHeader>
-              <Table>
+              <Table aria-label="Earlier school years">
                 <TableHeader>
                   <TableRow>
                     <TableHead>School year</TableHead>
@@ -156,7 +158,7 @@ function StudentDetailPage() {
                           <Link
                             to="/sections/$sectionId"
                             params={{ sectionId: e.section.id }}
-                            className="hover:underline"
+                            className="record-link"
                           >
                             {e.section.name}
                           </Link>
