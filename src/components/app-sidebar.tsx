@@ -100,7 +100,7 @@ function SidebarContent({
         {navGroups.map((group) => (
           <div key={group.label ?? "home"} className="mt-3 first:mt-0">
             {group.label && (
-              <p className="px-2 pb-1 font-medium text-sidebar-foreground/55 text-xs">
+              <p className="px-2 pb-1 font-medium text-sidebar-foreground/70 text-xs">
                 {group.label}
               </p>
             )}

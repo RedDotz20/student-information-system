@@ -32,3 +32,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:start
       - run: pnpm db:test
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm db:start
+      - name: Point the app at local Supabase
+        run: |
+          pnpm exec supabase status -o env \
+            --override-name api.url=VITE_SUPABASE_URL \
+            --override-name auth.publishable_key=VITE_SUPABASE_PUBLISHABLE_KEY \
+            | grep '^VITE_' > .env.local
+      - run: pnpm test:e2e
