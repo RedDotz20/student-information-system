@@ -126,7 +126,7 @@ function Dashboard() {
                       <Link
                         to="/sections/$sectionId"
                         params={{ sectionId: s.id }}
-                        className="hover:underline"
+                        className="record-link"
                       >
                         {s.name}
                       </Link>

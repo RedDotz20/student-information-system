@@ -42,3 +42,24 @@ test("the phone menu hands focus to the new page", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: "Sections" })).toBeFocused();
 });
+
+test("accent colors are menu options reachable with the arrow keys", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Appearance" }).press("Enter");
+  await page.keyboard.press("End");
+  const teal = page.getByRole("menuitemradio", { name: "Teal" });
+  await expect(teal).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(teal).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-accent", "teal");
+});
+
+test("printing from dark mode uses the light colors", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const onScreen = await background();
+  await page.emulateMedia({ colorScheme: "dark", media: "print" });
+  expect(await background()).not.toBe(onScreen);
+});

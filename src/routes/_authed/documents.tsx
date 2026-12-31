@@ -79,7 +79,7 @@ function IncompleteDocumentsPage() {
                     <Link
                       to="/students/$studentId"
                       params={{ studentId: l.student.id }}
-                      className="hover:underline"
+                      className="record-link"
                     >
                       {listName(l.student)}
                     </Link>

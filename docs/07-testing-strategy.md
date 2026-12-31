@@ -1,6 +1,6 @@
 # Student Information System — Testing Strategy
 
-**Status:** Living doc · **Last updated:** 2026-11-22 (156 unit tests, 121 database tests)
+**Status:** Living doc · **Last updated:** 2026-12-31 (190 unit tests, 121 database tests)
 
 ## Principle
 
@@ -9,7 +9,7 @@ Most rules in this system live in two places, and each place has its own kind of
 1. **The database.** Constraints, triggers, RLS policies and RPCs are tested with pgTAP against a real local Postgres. There are no mocks.
 2. **Pure TypeScript functions.** Parsing, grade math, report rows and summaries are tested with Vitest on plain data. They need no network, clock or database.
 
-React components and the `api.ts` glue have no unit tests. Typecheck and manual checks in the browser cover them.
+React components and the `api.ts` glue have no unit tests. Typecheck, the browser tests and manual checks cover them.
 
 ## Levels
 
@@ -17,6 +17,7 @@ React components and the `api.ts` glue have no unit tests. Typecheck and manual 
 |---|---|---|---|
 | Unit | Vitest | `src/**/*.test.ts`, next to the code | `pnpm test` |
 | Database | pgTAP | `supabase/tests/*_test.sql` | `pnpm db:test` (needs `pnpm db:start`) |
+| Browser | Playwright, axe | `e2e/*.spec.ts` | `pnpm test:e2e` (needs `pnpm db:start`; first run: `pnpm exec playwright install chromium`) |
 | Static | TypeScript strict, Biome | whole repo | `pnpm typecheck`, `pnpm lint` |
 | Manual end-to-end | Browser on `pnpm dev` | — | Per phase, before commit |
 
@@ -46,15 +47,22 @@ React components and the `api.ts` glue have no unit tests. Typecheck and manual 
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request and on every push to `main`. It has two jobs:
+`.github/workflows/ci.yml` runs on every pull request and on every push to `main`. It has three jobs:
 
 - **`check`:** lint, typecheck, unit tests, build.
 - **`db`:** starts Supabase from scratch (all migrations and the seed), then runs pgTAP. This is the only run that proves a fresh `db reset` works.
+- **`e2e`:** starts local Supabase, builds the app, then runs the browser tests.
+
+## Browser tests
+
+- They sign in with the seed account, refuse a non-local Supabase URL, and block every write to the tables.
+- `axe.spec.ts` checks every page against WCAG 2.2 A and AA in light and dark, and that nothing but tables scrolls sideways at 320 px. Add new pages to its list.
+- `theme/contrast.test.ts` (Vitest) checks the colour tokens for all six accents, because axe sees only the active one.
+- axe finds only some problems. Before a release, also check by hand: keyboard only from sign-in to printing a report card, a screen reader (NVDA), 400% zoom and Windows high contrast.
 
 ## Gaps
 
 | Gap | Risk | Suggested fix |
 |---|---|---|
-| No component or end-to-end tests | UI regressions, such as grade-sheet keyboard use, are caught only by hand | Add Playwright for import → enroll → grade → SF9 |
-| No automated accessibility check | Accessibility regressions slip through | Add axe to the Playwright run |
+| Browser tests do not save anything | A broken import → enroll → grade → SF9 path is caught only by hand | Add a flow that writes, on a throwaway database |
 | No coverage threshold | Logic in `compute.ts` and `parse/*` could lose tests unnoticed | Set a Vitest coverage threshold on those folders only |

@@ -88,7 +88,7 @@ function SectionPage() {
         />
       </div>
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr] print:block">
-        <div>
+        <div className="min-w-0">
           <ReportHeader title={heading} subtitle={`SY ${section.school_year?.name ?? ""}`} />
           <dl className="mb-4 hidden grid-cols-3 gap-2 text-sm print:grid">
             <div>Adviser: {section.adviser_name ?? ""}</div>
@@ -182,7 +182,7 @@ function ClassGroup({
             <Link
               to="/students/$studentId"
               params={{ studentId: m.student.id }}
-              className="hover:underline"
+              className="record-link"
             >
               {listName(m.student)}
             </Link>

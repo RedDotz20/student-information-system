@@ -96,7 +96,7 @@ const columns: Column<SectionListRow>[] = [
       <Link
         to="/sections/$sectionId"
         params={{ sectionId: s.id }}
-        className="font-medium hover:underline"
+        className="record-link font-medium"
       >
         {s.name}
       </Link>

@@ -30,6 +30,7 @@ import { useDownloadBackup, useRestoreBackup } from "@/features/backup/queries";
 import { ImportSection } from "@/features/import/import-section";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 
+import { formatDateTime } from "@/lib/format";
 import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/backup")({
@@ -150,7 +151,7 @@ function RestoreCard() {
             <p className="text-sm">
               Backup taken{" "}
               <time dateTime={backup.exported_at}>
-                {new Date(backup.exported_at).toLocaleString()}
+                {formatDateTime(new Date(backup.exported_at))}
               </time>
               {backup.school_profile?.name ? ` for ${String(backup.school_profile.name)}` : ""}.
             </p>

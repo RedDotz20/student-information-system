@@ -30,6 +30,7 @@ import {
 } from "@/features/students/api";
 import { studentsPageQueryOptions, useDeleteStudents } from "@/features/students/queries";
 import { ageFrom, sexes } from "@/features/students/schema";
+import { formatNumber } from "@/lib/format";
 import { allGrades, gradeLabel } from "@/lib/grade-levels";
 import { pageTitle } from "@/lib/page-title";
 
@@ -90,7 +91,7 @@ function columns(today: Date): Column<StudentListRow>[] {
         <Link
           to="/students/$studentId"
           params={{ studentId: s.id }}
-          className="font-medium hover:underline"
+          className="record-link font-medium"
         >
           {s.last_name}
         </Link>
@@ -310,7 +311,7 @@ function StudentsPage() {
     <>
       <PageHeader
         title="Students"
-        description={`${data.total.toLocaleString()}${filtered ? " matching" : ""} student${data.total === 1 ? "" : "s"}. Enrollment details are for school year ${year.name}.`}
+        description={`${formatNumber(data.total)}${filtered ? " matching" : ""} student${data.total === 1 ? "" : "s"}. Enrollment details are for school year ${year.name}.`}
         actions={
           <>
             <ExportButton
@@ -416,7 +417,7 @@ function StudentsPage() {
           ) : (
             <>
               No students yet.{" "}
-              <Link to="/students/new" className="text-primary underline-offset-4 hover:underline">
+              <Link to="/students/new" className="text-primary underline underline-offset-4">
                 Add a student
               </Link>{" "}
               or import the school-year workbook.

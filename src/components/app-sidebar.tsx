@@ -113,7 +113,7 @@ function SidebarContent({
                       to={to}
                       onClick={onNavigate}
                       activeOptions={{ exact: exact ?? false }}
-                      className="group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-sidebar-foreground/80 text-sm outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                      className="group relative flex h-8 pointer-coarse:h-11 items-center gap-2.5 rounded-md px-2 text-sidebar-foreground/80 text-sm outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
                     >
                       <span
                         aria-hidden

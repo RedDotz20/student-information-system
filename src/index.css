@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: user preferences and print must beat inline and utility styles */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -170,6 +171,11 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Links to a record inside tables and lists. */
+@utility record-link {
+  @apply underline decoration-current/50 underline-offset-4 hover:decoration-current print:no-underline;
 }
 
 @keyframes route-progress {

@@ -1,4 +1,4 @@
-import { Check, Monitor, Moon, Palette, Sun } from "lucide-react";
+import { Monitor, Moon, Palette, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 import { type AccentId, accents, useAccent } from "./accent";
 
 const modes = [
@@ -42,25 +41,18 @@ export function ThemeMenu() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Accent color</DropdownMenuLabel>
-        <div className="flex flex-wrap gap-2 px-2 pb-2">
+        <DropdownMenuRadioGroup value={accent} onValueChange={(v) => setAccent(v as AccentId)}>
           {accents.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              aria-label={a.label}
-              aria-pressed={accent === a.id}
-              title={a.label}
-              onClick={() => setAccent(a.id as AccentId)}
-              style={{ backgroundColor: `oklch(0.58 0.2 ${a.hue})` }}
-              className={cn(
-                "flex size-7 items-center justify-center rounded-full text-white outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-                accent === a.id && "ring-2 ring-foreground ring-offset-2 ring-offset-popover",
-              )}
-            >
-              {accent === a.id && <Check className="size-4" />}
-            </button>
+            <DropdownMenuRadioItem key={a.id} value={a.id} onSelect={(e) => e.preventDefault()}>
+              <span
+                aria-hidden
+                className="size-4 rounded-full border border-foreground/20"
+                style={{ backgroundColor: `oklch(0.58 0.2 ${a.hue})` }}
+              />
+              {a.label}
+            </DropdownMenuRadioItem>
           ))}
-        </div>
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

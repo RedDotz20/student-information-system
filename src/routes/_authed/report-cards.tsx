@@ -73,7 +73,7 @@ function ReportCardsPage() {
       {learners.length === 0 && (
         <p className="text-muted-foreground">No learners in this section yet.</p>
       )}
-      <div className="grid gap-6 print:block">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 print:block">
         {learners.map((l) => (
           <ReportCard
             key={l.id}

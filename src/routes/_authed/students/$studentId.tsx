@@ -158,7 +158,7 @@ function StudentDetailPage() {
                           <Link
                             to="/sections/$sectionId"
                             params={{ sectionId: e.section.id }}
-                            className="hover:underline"
+                            className="record-link"
                           >
                             {e.section.name}
                           </Link>

@@ -1,4 +1,5 @@
 import { type ExportColumn, exportXlsx } from "@/features/reports/export";
+import { formatNumber } from "@/lib/format";
 import type { Page } from "@/lib/supabase";
 import type { Column } from "./data-table";
 
@@ -16,7 +17,7 @@ export async function fetchAllPages<T>(
     const { rows: batch, total } = await fetchPage(page, BATCH);
     if (total > MAX_ROWS) {
       throw new Error(
-        `${total.toLocaleString()} rows match. Narrow the filters to ${MAX_ROWS.toLocaleString()} or fewer to export.`,
+        `${formatNumber(total)} rows match. Narrow the filters to ${formatNumber(MAX_ROWS)} or fewer to export.`,
       );
     }
     rows.push(...batch);

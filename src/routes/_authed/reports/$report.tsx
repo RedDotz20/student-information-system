@@ -100,7 +100,7 @@ function RosterReportPage() {
                       <Link
                         to="/students/$studentId"
                         params={{ studentId: e.student.id }}
-                        className="hover:underline"
+                        className="record-link"
                       >
                         {listName(e.student)}
                       </Link>

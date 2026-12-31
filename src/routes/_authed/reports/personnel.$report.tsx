@@ -113,7 +113,7 @@ function PersonnelReportPage() {
                       <Link
                         to="/personnel/$staffId"
                         params={{ staffId: m.id }}
-                        className="hover:underline"
+                        className="record-link"
                       >
                         {listName(m)}
                       </Link>

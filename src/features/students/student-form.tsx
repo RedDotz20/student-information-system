@@ -125,22 +125,22 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
         <FieldSet>
           <FieldLegend>Parents (optional)</FieldLegend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="father_name" label="Father's name (optional)" error={errors.father_name}>
+            <FormField id="father_name" label="Father's name" error={errors.father_name}>
               <Input {...register("father_name")} />
             </FormField>
             <FormField
               id="father_occupation"
-              label="Father's occupation (optional)"
+              label="Father's occupation"
               error={errors.father_occupation}
             >
               <Input {...register("father_occupation")} />
             </FormField>
-            <FormField id="mother_name" label="Mother's name (optional)" error={errors.mother_name}>
+            <FormField id="mother_name" label="Mother's name" error={errors.mother_name}>
               <Input {...register("mother_name")} />
             </FormField>
             <FormField
               id="mother_occupation"
-              label="Mother's occupation (optional)"
+              label="Mother's occupation"
               error={errors.mother_occupation}
             >
               <Input {...register("mother_occupation")} />

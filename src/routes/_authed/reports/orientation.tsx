@@ -67,7 +67,7 @@ function OrientationPage() {
       )}
       <div className="grid gap-6">
         {classes.map(({ section, male, female, unspecified }) => (
-          <section key={section.id} className="break-after-page">
+          <section key={section.id} className="min-w-0 break-after-page">
             <ReportHeader title="Orientation attendance" subtitle={`SY ${year.name}`} />
             <Card className="py-0 print:border-0 print:shadow-none">
               <CardHeader className="pt-6 print:px-0">

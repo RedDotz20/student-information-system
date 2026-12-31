@@ -235,17 +235,19 @@ export function DataTable<T>({
             <TableRow className="hover:bg-transparent">
               {selectable && (
                 <TableHead className="w-10 pl-3">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all rows on this page"
-                    className="size-4 accent-primary align-middle"
-                    checked={allOnPage}
-                    ref={(el) => {
-                      if (el) el.indeterminate = selectedOnPage > 0 && !allOnPage;
-                    }}
-                    onChange={togglePage}
-                    disabled={rows.length === 0}
-                  />
+                  <label className="-m-2 inline-flex p-2 pointer-coarse:-m-3.5 pointer-coarse:p-3.5">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all rows on this page"
+                      className="size-4 accent-primary align-middle"
+                      checked={allOnPage}
+                      ref={(el) => {
+                        if (el) el.indeterminate = selectedOnPage > 0 && !allOnPage;
+                      }}
+                      onChange={togglePage}
+                      disabled={rows.length === 0}
+                    />
+                  </label>
                 </TableHead>
               )}
               {visible.map((c) => {
@@ -311,13 +313,15 @@ export function DataTable<T>({
                 >
                   {selectable && (
                     <TableCell className="pl-3">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${rowLabel(row)}`}
-                        className="size-4 accent-primary align-middle"
-                        checked={isSelected}
-                        onChange={() => toggleRow(id)}
-                      />
+                      <label className="-m-2 inline-flex p-2 pointer-coarse:-m-3.5 pointer-coarse:p-3.5">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${rowLabel(row)}`}
+                          className="size-4 accent-primary align-middle"
+                          checked={isSelected}
+                          onChange={() => toggleRow(id)}
+                        />
+                      </label>
                     </TableCell>
                   )}
                   {visible.map((c) => (

@@ -40,6 +40,12 @@ async function audit(page: Page, path: string) {
   const list = (theme: string, { violations }: typeof light) =>
     violations.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`);
   expect([...list("light", light), ...list("dark", dark)]).toEqual([]);
+
+  // WCAG 1.4.10: at 320 px (400% zoom) only tables may scroll sideways.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(320);
 }
 
 test.use({ colorScheme: "light" });

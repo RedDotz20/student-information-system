@@ -51,6 +51,7 @@ import {
 } from "@/features/personnel/schema";
 import { excelDate } from "@/features/reports/export";
 import { ExportButton } from "@/features/reports/export-button";
+import { formatNumber } from "@/lib/format";
 import { pageTitle } from "@/lib/page-title";
 
 const searchSchema = listSearchSchema.extend({
@@ -96,7 +97,7 @@ const columns: Column<StaffMember>[] = [
         <Link
           to="/personnel/$staffId"
           params={{ staffId: m.id }}
-          className="font-medium hover:underline"
+          className="record-link font-medium"
         >
           {m.last_name}, {m.first_name}
         </Link>
@@ -190,7 +191,7 @@ function PersonnelPage() {
     <>
       <PageHeader
         title="Personnel"
-        description={`${data.total.toLocaleString()}${q || category ? " matching" : ""} ${shownStatus}personnel.`}
+        description={`${formatNumber(data.total)}${q || category ? " matching" : ""} ${shownStatus}personnel.`}
         actions={
           <>
             <ExportButton

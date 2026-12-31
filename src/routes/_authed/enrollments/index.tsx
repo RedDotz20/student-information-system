@@ -55,6 +55,7 @@ import { ExportButton } from "@/features/reports/export-button";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { listName } from "@/features/sections/class-list";
 import { sectionsQueryOptions } from "@/features/sections/queries";
+import { formatNumber } from "@/lib/format";
 import { allGrades, gradeLabel, strands } from "@/lib/grade-levels";
 import { pageTitle } from "@/lib/page-title";
 
@@ -113,7 +114,7 @@ const columns: Column<EnrollmentListRow>[] = [
       <Link
         to="/students/$studentId"
         params={{ studentId: e.student.id }}
-        className="font-medium hover:underline"
+        className="record-link font-medium"
       >
         {listName(e.student)}
       </Link>
@@ -252,7 +253,7 @@ function EnrollmentsPage() {
             }
           />
         }
-        description={`School year ${year.name} · ${data.total.toLocaleString()}${filtered ? " matching" : ""} enrollment${data.total === 1 ? "" : "s"}. Enroll a learner from their student page.`}
+        description={`School year ${year.name} · ${formatNumber(data.total)}${filtered ? " matching" : ""} enrollment${data.total === 1 ? "" : "s"}. Enroll a learner from their student page.`}
       />
       <DataTable
         label="Enrollments"

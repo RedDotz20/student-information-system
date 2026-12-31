@@ -101,7 +101,7 @@ function StaffMemberPage() {
                       <Link
                         to="/sections/$sectionId"
                         params={{ sectionId: s.id }}
-                        className="hover:underline"
+                        className="record-link"
                       >
                         {s.program === "sned" ? "SNED" : gradeLabel(s.grade ?? 0)} – {s.name}
                       </Link>

@@ -1,40 +1,19 @@
-"use client";
+import { ScrollBox } from "@/components/scroll-box";
+
+("use client");
 
 import { cn } from "cn";
 import * as React from "react";
 
-function Table({ className, "aria-label": label, ...props }: React.ComponentProps<"table">) {
-  const container = React.useRef<HTMLDivElement>(null);
-  const [scrolls, setScrolls] = React.useState(false);
-
-  // A table wider than its box must scroll from the keyboard too, so the box becomes a tab stop.
-  React.useEffect(() => {
-    const box = container.current;
-    if (!box) return;
-    const observer = new ResizeObserver(() => setScrolls(box.scrollWidth > box.clientWidth));
-    observer.observe(box);
-    if (box.firstElementChild) observer.observe(box.firstElementChild);
-    return () => observer.disconnect();
-  }, []);
-
+function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div
-      ref={container}
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      {...(scrolls && {
-        tabIndex: 0,
-        role: "group",
-        "aria-label": label ? `${label}, scrollable` : "Scrollable table",
-      })}
-    >
+    <ScrollBox label={props["aria-label"]}>
       <table
         data-slot="table"
-        aria-label={label}
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </ScrollBox>
   );
 }
 

@@ -1,3 +1,4 @@
+import { ScrollBox } from "@/components/scroll-box";
 import type { SchoolProfile } from "@/features/school-profile/api";
 import { listName } from "@/features/sections/class-list";
 import { ageFrom, sexes } from "@/features/students/schema";
@@ -50,33 +51,35 @@ function LearningAreasTable({
   average: number | null;
 }) {
   return (
-    <table className="w-full border-collapse text-xs">
-      {title && <caption className="mb-1 text-left font-semibold">{title}</caption>}
-      <thead>
-        <tr>
-          <th className={`${cell} text-left`}>Learning areas</th>
-          {quarters.map((q) => (
-            <th key={q} className={`${cell} w-10`}>
-              Q{q}
-            </th>
-          ))}
-          <th className={`${cell} w-12`}>Final grade</th>
-          <th className={`${cell} w-16`}>Remarks</th>
-        </tr>
-      </thead>
-      <tbody>
-        <AreaRows areas={areas} quarters={quarters} />
-        <tr>
-          <td className={`${cell} text-right font-semibold`} colSpan={quarters.length + 1}>
-            General average
-          </td>
-          <td className={`${num} font-semibold`}>{average ?? ""}</td>
-          <td className={`${cell} text-center`}>
-            {average === null ? "" : average >= 75 ? "Passed" : "Failed"}
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <ScrollBox label="Report card table">
+      <table className="w-full border-collapse text-xs">
+        {title && <caption className="mb-1 text-left font-semibold">{title}</caption>}
+        <thead>
+          <tr>
+            <th className={`${cell} text-left`}>Learning areas</th>
+            {quarters.map((q) => (
+              <th key={q} className={`${cell} w-10`}>
+                Q{q}
+              </th>
+            ))}
+            <th className={`${cell} w-12`}>Final grade</th>
+            <th className={`${cell} w-16`}>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <AreaRows areas={areas} quarters={quarters} />
+          <tr>
+            <td className={`${cell} text-right font-semibold`} colSpan={quarters.length + 1}>
+              General average
+            </td>
+            <td className={`${num} font-semibold`}>{average ?? ""}</td>
+            <td className={`${cell} text-center`}>
+              {average === null ? "" : average >= 75 ? "Passed" : "Failed"}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ScrollBox>
   );
 }
 
@@ -112,7 +115,7 @@ export function ReportCard({
   const totalPresent = months.reduce((n, m) => n + (presentIn(m.month) ?? 0), 0);
 
   return (
-    <article className="grid gap-4 break-after-page rounded-lg border bg-background p-6 text-foreground print:text-black print:rounded-none print:border-0 print:p-0">
+    <article className="grid grid-cols-[minmax(0,1fr)] gap-4 break-after-page rounded-lg border bg-background p-6 text-foreground print:text-black print:rounded-none print:border-0 print:p-0">
       <header className="text-center">
         <p className="text-xs">SF9 – Report on Learning Progress and Achievement</p>
         {profile?.name && <p className="font-bold uppercase">{profile.name}</p>}
@@ -174,99 +177,103 @@ export function ReportCard({
       )}
 
       {months.length > 0 && (
+        <ScrollBox label="Report card table">
+          <table className="w-full border-collapse text-xs">
+            <caption className="mb-1 text-left font-semibold">Report on attendance</caption>
+            <thead>
+              <tr>
+                <td className={cell} />
+                {months.map((m) => (
+                  <th key={m.month} className={cell}>
+                    {monthLabel(m.month)}
+                  </th>
+                ))}
+                <th className={cell}>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" className={`${cell} text-left`}>
+                  School days
+                </th>
+                {months.map((m) => (
+                  <td key={m.month} className={num}>
+                    {m.days}
+                  </td>
+                ))}
+                <td className={num}>{totalDays}</td>
+              </tr>
+              <tr>
+                <th scope="row" className={`${cell} text-left`}>
+                  Days present
+                </th>
+                {months.map((m) => (
+                  <td key={m.month} className={num}>
+                    {presentIn(m.month) ?? ""}
+                  </td>
+                ))}
+                <td className={num}>{totalPresent}</td>
+              </tr>
+              <tr>
+                <th scope="row" className={`${cell} text-left`}>
+                  Days absent
+                </th>
+                {months.map((m) => {
+                  const present = presentIn(m.month);
+                  return (
+                    <td key={m.month} className={num}>
+                      {present === null ? "" : m.days - present}
+                    </td>
+                  );
+                })}
+                <td className={num}>{totalDays - totalPresent}</td>
+              </tr>
+            </tbody>
+          </table>
+        </ScrollBox>
+      )}
+
+      <ScrollBox label="Report card table">
         <table className="w-full border-collapse text-xs">
-          <caption className="mb-1 text-left font-semibold">Report on attendance</caption>
+          <caption className="mb-1 text-left font-semibold">
+            Report on learner's observed values
+          </caption>
           <thead>
             <tr>
-              <th className={cell} />
-              {months.map((m) => (
-                <th key={m.month} className={cell}>
-                  {monthLabel(m.month)}
+              <th className={`${cell} w-28`}>Core values</th>
+              <th className={cell}>Behavior statements</th>
+              {[1, 2, 3, 4].map((q) => (
+                <th key={q} className={`${cell} w-8`}>
+                  Q{q}
                 </th>
               ))}
-              <th className={cell}>Total</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <th scope="row" className={`${cell} text-left`}>
-                School days
-              </th>
-              {months.map((m) => (
-                <td key={m.month} className={num}>
-                  {m.days}
-                </td>
-              ))}
-              <td className={num}>{totalDays}</td>
-            </tr>
-            <tr>
-              <th scope="row" className={`${cell} text-left`}>
-                Days present
-              </th>
-              {months.map((m) => (
-                <td key={m.month} className={num}>
-                  {presentIn(m.month) ?? ""}
-                </td>
-              ))}
-              <td className={num}>{totalPresent}</td>
-            </tr>
-            <tr>
-              <th scope="row" className={`${cell} text-left`}>
-                Days absent
-              </th>
-              {months.map((m) => {
-                const present = presentIn(m.month);
-                return (
-                  <td key={m.month} className={num}>
-                    {present === null ? "" : m.days - present}
-                  </td>
-                );
-              })}
-              <td className={num}>{totalDays - totalPresent}</td>
-            </tr>
+            {coreValues.flatMap((v) =>
+              v.statements.map((s, i) => (
+                <tr key={s.n}>
+                  {i === 0 && (
+                    <th
+                      scope="rowgroup"
+                      rowSpan={v.statements.length}
+                      className={`${cell} text-left`}
+                    >
+                      {v.value}
+                    </th>
+                  )}
+                  <td className={cell}>{s.text}</td>
+                  {[1, 2, 3, 4].map((q) => (
+                    <td key={q} className={num}>
+                      {rating(s.n, q)}
+                    </td>
+                  ))}
+                </tr>
+              )),
+            )}
           </tbody>
         </table>
-      )}
-
-      <table className="w-full border-collapse text-xs">
-        <caption className="mb-1 text-left font-semibold">
-          Report on learner's observed values
-        </caption>
-        <thead>
-          <tr>
-            <th className={`${cell} w-28`}>Core values</th>
-            <th className={cell}>Behavior statements</th>
-            {[1, 2, 3, 4].map((q) => (
-              <th key={q} className={`${cell} w-8`}>
-                Q{q}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {coreValues.flatMap((v) =>
-            v.statements.map((s, i) => (
-              <tr key={s.n}>
-                {i === 0 && (
-                  <th
-                    scope="rowgroup"
-                    rowSpan={v.statements.length}
-                    className={`${cell} text-left`}
-                  >
-                    {v.value}
-                  </th>
-                )}
-                <td className={cell}>{s.text}</td>
-                {[1, 2, 3, 4].map((q) => (
-                  <td key={q} className={num}>
-                    {rating(s.n, q)}
-                  </td>
-                ))}
-              </tr>
-            )),
-          )}
-        </tbody>
-      </table>
+      </ScrollBox>
       <p className="text-[10px]">
         AO – Always observed · SO – Sometimes observed · RO – Rarely observed · NO – Not observed
       </p>
