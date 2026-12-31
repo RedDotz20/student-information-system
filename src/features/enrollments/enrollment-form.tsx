@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { UnsavedChanges } from "@/components/unsaved-changes";
 import type { Section } from "@/features/sections/api";
 import { isSeniorHigh, strands } from "@/lib/grade-levels";
 import {
@@ -100,7 +101,7 @@ export function EnrollmentForm({
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<EnrollmentFormValues>({
     resolver: zodResolver(enrollmentFormSchema),
     defaultValues,
@@ -119,6 +120,7 @@ export function EnrollmentForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <UnsavedChanges dirty={isDirty && !isSubmitting} />
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField required id="enrollment-grade" label="Grade" error={errors.grade}>

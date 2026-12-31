@@ -171,7 +171,7 @@ function IssuesTable({ plan }: { plan: ImportPlan }) {
           Rows with an error are skipped. Fix them in the workbook and import again.
         </CardDescription>
       </CardHeader>
-      <Table>
+      <Table aria-label="Rows to check">
         <TableHeader>
           <TableRow>
             <TableHead className="w-16">Row</TableHead>
@@ -251,7 +251,7 @@ function Reconciliation({ plan }: { plan: ImportPlan }) {
           The master list is used as the source. Counts that differ between sheets are highlighted.
         </CardDescription>
       </CardHeader>
-      <Table>
+      <Table aria-label="Reconciliation">
         <TableHeader>
           <TableRow>
             <TableHead>Section</TableHead>

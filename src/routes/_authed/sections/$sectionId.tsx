@@ -73,7 +73,7 @@ function SectionPage() {
                 description="Learners in this section stay enrolled but will have no section assigned."
                 onConfirm={() =>
                   deleteSection.mutate(sectionId, {
-                    onSuccess: () => navigate({ to: "/sections" }),
+                    onSuccess: () => navigate({ to: "/sections", ignoreBlocker: true }),
                   })
                 }
                 trigger={
@@ -96,7 +96,7 @@ function SectionPage() {
             <div>Time: {section.schedule ?? ""}</div>
           </dl>
           <Card className="py-0 print:border-0 print:shadow-none">
-            <Table>
+            <Table aria-label="Class list">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">No.</TableHead>

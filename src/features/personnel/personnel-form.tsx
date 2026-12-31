@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { UnsavedChanges } from "@/components/unsaved-changes";
 import {
   employmentStatuses,
   type StaffMemberFormValues,
@@ -50,7 +51,7 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
     control,
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<StaffMemberFormValues>({
     resolver: zodResolver(staffMemberFormSchema),
     defaultValues,
@@ -58,6 +59,7 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <UnsavedChanges dirty={isDirty && !isSubmitting} />
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField required id="staff-last_name" label="Surname" error={errors.last_name}>

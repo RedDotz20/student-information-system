@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UnsavedChanges } from "@/components/unsaved-changes";
 import { programs, type SectionFormValues, sectionFormSchema } from "./schema";
 
 export const emptySection: SectionFormValues = {
@@ -44,7 +45,7 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<SectionFormValues>({
     resolver: zodResolver(sectionFormSchema),
     defaultValues,
@@ -54,6 +55,7 @@ export function SectionForm({ defaultValues, advisers, submitLabel, onSubmit }: 
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <UnsavedChanges dirty={isDirty && !isSubmitting} />
       <FieldGroup>
         <FormField required id="name" label="Section name" error={errors.name}>
           <Input placeholder="St. Clare" {...register("name")} />

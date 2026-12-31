@@ -155,7 +155,7 @@ function RestoreCard() {
               {backup.school_profile?.name ? ` for ${String(backup.school_profile.name)}` : ""}.
             </p>
             <div className="max-w-md rounded-md border">
-              <Table>
+              <Table aria-label="Records in the backup">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Records</TableHead>

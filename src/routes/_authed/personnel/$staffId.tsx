@@ -58,7 +58,9 @@ function StaffMemberPage() {
             title="Delete personnel?"
             description="This record will be permanently removed. Sections they advise keep the adviser's name but lose the link."
             onConfirm={() =>
-              remove.mutate(staffId, { onSuccess: () => navigate({ to: "/personnel" }) })
+              remove.mutate(staffId, {
+                onSuccess: () => navigate({ to: "/personnel", ignoreBlocker: true }),
+              })
             }
             trigger={
               <Button variant="destructive">

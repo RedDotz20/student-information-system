@@ -3,11 +3,34 @@
 import { cn } from "cn";
 import * as React from "react";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({ className, "aria-label": label, ...props }: React.ComponentProps<"table">) {
+  const container = React.useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = React.useState(false);
+
+  // A table wider than its box must scroll from the keyboard too, so the box becomes a tab stop.
+  React.useEffect(() => {
+    const box = container.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => setScrolls(box.scrollWidth > box.clientWidth));
+    observer.observe(box);
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      ref={container}
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      {...(scrolls && {
+        tabIndex: 0,
+        role: "group",
+        "aria-label": label ? `${label}, scrollable` : "Scrollable table",
+      })}
+    >
       <table
         data-slot="table"
+        aria-label={label}
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
@@ -55,6 +78,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
+      scope="col"
       data-slot="table-head"
       className={cn(
         "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",

@@ -94,7 +94,7 @@ function Dashboard() {
 
       <ReportHeader title="Summary of enrollment" subtitle={`SY ${year.name}`} />
       <Card className="py-0 print:border-0 print:shadow-none">
-        <Table>
+        <Table aria-label="Summary of enrollment">
           <TableHeader>
             <TableRow>
               <TableHead>Level</TableHead>

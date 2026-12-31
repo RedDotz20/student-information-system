@@ -134,14 +134,16 @@ function SubjectsPage() {
       </div>
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <Card className="py-0">
-          <Table>
+          <Table aria-label={`Subjects for ${gradeLabel(grade)}`}>
             <TableHeader>
               <TableRow>
                 <TableHead>Subject</TableHead>
                 {seniorHigh && <TableHead>Semester</TableHead>}
                 {seniorHigh && <TableHead>Strand</TableHead>}
                 <TableHead className="text-right">Order</TableHead>
-                <TableHead className="w-24" />
+                <TableHead className="w-24">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

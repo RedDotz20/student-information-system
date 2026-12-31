@@ -84,7 +84,7 @@ function StudentDetailPage() {
             description="This student and all of their enrollments will be permanently removed."
             onConfirm={() =>
               deleteStudent.mutate(studentId, {
-                onSuccess: () => navigate({ to: "/students" }),
+                onSuccess: () => navigate({ to: "/students", ignoreBlocker: true }),
               })
             }
             trigger={
@@ -139,7 +139,7 @@ function StudentDetailPage() {
               <CardHeader>
                 <CardTitle>Earlier school years</CardTitle>
               </CardHeader>
-              <Table>
+              <Table aria-label="Earlier school years">
                 <TableHeader>
                   <TableRow>
                     <TableHead>School year</TableHead>

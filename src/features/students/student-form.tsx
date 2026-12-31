@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { UnsavedChanges } from "@/components/unsaved-changes";
 import { ageFrom, type StudentFormValues, sexes, studentFormSchema } from "./schema";
 
 const emptyValues: DefaultValues<StudentFormValues> = {
@@ -42,7 +43,7 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
     register,
     handleSubmit,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<StudentFormValues>({
     resolver: zodResolver(studentFormSchema),
     defaultValues: defaultValues ?? emptyValues,
@@ -55,6 +56,7 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <UnsavedChanges dirty={isDirty && !isSubmitting} />
       <FieldGroup>
         <FieldSet>
           <FieldLegend>Personal information</FieldLegend>

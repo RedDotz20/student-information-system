@@ -57,13 +57,15 @@ function SchoolYearsPage() {
       />
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <Card className="py-0">
-          <Table>
+          <Table aria-label="School years">
             <TableHeader>
               <TableRow>
                 <TableHead>School year</TableHead>
                 <TableHead>First day</TableHead>
                 <TableHead>Last day</TableHead>
-                <TableHead className="w-80" />
+                <TableHead className="w-80">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

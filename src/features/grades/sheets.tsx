@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { toast } from "sonner";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { UnsavedChanges } from "@/components/unsaved-changes";
 import { activeStatuses, listName, splitBySex } from "@/features/sections/class-list";
 import { cn } from "@/lib/utils";
 import type { GradeChange, RatingChange, SectionRecord, Subject } from "./api";
@@ -50,17 +50,56 @@ function useDrafts(saved: Map<string, string>) {
 
 const cellInput = "h-8 w-16 px-2 text-center tabular-nums";
 
+const sheetErrorId = "sheet-error";
+const rowHeader = "z-10 bg-card font-normal sm:sticky sm:left-0";
+
+/** Enter moves down a column and Shift+Enter up, as in a spreadsheet. */
+function moveInColumn(e: KeyboardEvent<HTMLTableElement>) {
+  if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+  const cell = e.target.closest<HTMLTableCellElement>("td");
+  let row = cell?.parentElement;
+  if (!cell) return;
+  e.preventDefault();
+  do {
+    row = (e.shiftKey ? row?.previousElementSibling : row?.nextElementSibling) as typeof row;
+    const input = row?.children[cell.cellIndex]?.querySelector<HTMLInputElement>("input:enabled");
+    if (input) {
+      input.focus();
+      input.select();
+      return;
+    }
+  } while (row);
+}
+
+/** After a refused save, puts focus on the first cell to fix. */
+function useFocusInvalid(invalid: Set<string>) {
+  const table = useRef<HTMLTableElement>(null);
+  useEffect(() => {
+    if (invalid.size === 0) return;
+    table.current?.querySelector<HTMLElement>("[aria-invalid=true]:enabled")?.focus();
+  }, [invalid]);
+  return table;
+}
+
 function SaveBar({
   dirty,
   pending,
+  error,
   onSave,
 }: {
   dirty: boolean;
   pending: boolean;
+  error?: string;
   onSave: () => void;
 }) {
   return (
-    <div className="flex items-center justify-end gap-3 border-t p-4">
+    <div className="flex flex-wrap items-center justify-end gap-3 border-t p-4">
+      <UnsavedChanges dirty={dirty} />
+      {error && (
+        <p id={sheetErrorId} role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      )}
       {dirty && <span className="text-muted-foreground text-sm">Unsaved changes</span>}
       <Button onClick={onSave} disabled={!dirty || pending}>
         {pending ? "Saving…" : "Save"}
@@ -105,6 +144,7 @@ export function GradeSheet({
   );
   const drafts = useDrafts(saved);
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const table = useFocusInvalid(invalid);
   const save = useSaveGrades();
 
   if (columns.length === 0) {
@@ -125,20 +165,17 @@ export function GradeSheet({
       else bad.add(cell);
     }
     setInvalid(bad);
-    if (bad.size > 0) {
-      toast.error("Grades must be whole numbers from 60 to 100. Fix the highlighted cells.");
-      return;
-    }
+    if (bad.size > 0) return;
     save.mutate(changes, { onSuccess: drafts.clear });
   }
 
   return (
     <Card className="gap-0 py-0">
-      <Table>
+      <Table ref={table} onKeyDown={moveInColumn} aria-label={`Grades, quarter ${quarter}`}>
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">No.</TableHead>
-            <TableHead>Learner</TableHead>
+            <TableHead className={cn(rowHeader, "font-medium")}>Learner</TableHead>
             {columns.map((s) => (
               <TableHead key={s.id} className="text-center">
                 {parentName(s) && (
@@ -153,7 +190,9 @@ export function GradeSheet({
           {learners.map((l, i) => (
             <TableRow key={l.id}>
               <TableCell className="tabular-nums">{i + 1}</TableCell>
-              <TableCell>{listName(l.student)}</TableCell>
+              <TableHead scope="row" className={rowHeader}>
+                {listName(l.student)}
+              </TableHead>
               {columns.map((s) => {
                 const cell = key(l.id, s.id);
                 const takes = s.strand === null || s.strand === l.strand;
@@ -166,6 +205,7 @@ export function GradeSheet({
                         className={cn(cellInput, "mx-auto")}
                         aria-label={`${listName(l.student)}, ${s.name}, quarter ${quarter}`}
                         aria-invalid={invalid.has(cell) || undefined}
+                        aria-describedby={invalid.has(cell) ? sheetErrorId : undefined}
                         value={drafts.value(cell)}
                         onChange={(e) => drafts.set(cell, e.target.value)}
                       />
@@ -181,7 +221,16 @@ export function GradeSheet({
           ))}
         </TableBody>
       </Table>
-      <SaveBar dirty={drafts.dirty} pending={save.isPending} onSave={onSave} />
+      <SaveBar
+        dirty={drafts.dirty}
+        pending={save.isPending}
+        onSave={onSave}
+        error={
+          invalid.size > 0
+            ? "Grades must be whole numbers from 60 to 100. Fix the highlighted cells."
+            : undefined
+        }
+      />
     </Card>
   );
 }
@@ -213,6 +262,7 @@ export function AttendanceSheet({
   const days = useDrafts(savedDays);
   const present = useDrafts(savedPresent);
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const table = useFocusInvalid(invalid);
   const save = useSaveAttendance();
 
   function onSave() {
@@ -230,12 +280,7 @@ export function AttendanceSheet({
       return parsed.ok ? [{ enrollment_id, month, days_present: parsed.value }] : [];
     });
     setInvalid(bad);
-    if (bad.size > 0) {
-      toast.error(
-        "Days must be whole numbers, and days present no more than the month's school days.",
-      );
-      return;
-    }
+    if (bad.size > 0) return;
     save.mutate(
       { schoolYearId: schoolYear.id, schoolDays: schoolDayChanges, present: presentChanges },
       {
@@ -249,11 +294,11 @@ export function AttendanceSheet({
 
   return (
     <Card className="gap-0 py-0">
-      <Table>
+      <Table ref={table} onKeyDown={moveInColumn} aria-label="Attendance">
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">No.</TableHead>
-            <TableHead>Learner</TableHead>
+            <TableHead className={cn(rowHeader, "font-medium")}>Learner</TableHead>
             {months.map((m) => (
               <TableHead key={m} className="text-center">
                 {monthLabel(m)}
@@ -264,7 +309,9 @@ export function AttendanceSheet({
         <TableBody>
           <TableRow className="bg-muted/50 hover:bg-muted/50">
             <TableCell />
-            <TableCell className="font-medium">School days (whole school)</TableCell>
+            <TableHead scope="row" className={cn(rowHeader, "bg-muted font-medium")}>
+              School days (whole school)
+            </TableHead>
             {months.map((m) => (
               <TableCell key={m}>
                 <Input
@@ -273,6 +320,7 @@ export function AttendanceSheet({
                   className={cellInput}
                   aria-label={`School days in ${monthLabel(m)}`}
                   aria-invalid={invalid.has(m) || undefined}
+                  aria-describedby={invalid.has(m) ? sheetErrorId : undefined}
                   value={days.value(m)}
                   onChange={(e) => days.set(m, e.target.value)}
                 />
@@ -282,7 +330,9 @@ export function AttendanceSheet({
           {learners.map((l, i) => (
             <TableRow key={l.id}>
               <TableCell className="tabular-nums">{i + 1}</TableCell>
-              <TableCell>{listName(l.student)}</TableCell>
+              <TableHead scope="row" className={rowHeader}>
+                {listName(l.student)}
+              </TableHead>
               {months.map((m) => {
                 const cell = `${l.id}|${m}`;
                 return (
@@ -294,6 +344,7 @@ export function AttendanceSheet({
                       disabled={!days.value(m)}
                       aria-label={`${listName(l.student)}, days present in ${monthLabel(m)}`}
                       aria-invalid={invalid.has(cell) || undefined}
+                      aria-describedby={invalid.has(cell) ? sheetErrorId : undefined}
                       value={present.value(cell)}
                       onChange={(e) => present.set(cell, e.target.value)}
                     />
@@ -304,7 +355,16 @@ export function AttendanceSheet({
           ))}
         </TableBody>
       </Table>
-      <SaveBar dirty={days.dirty || present.dirty} pending={save.isPending} onSave={onSave} />
+      <SaveBar
+        dirty={days.dirty || present.dirty}
+        pending={save.isPending}
+        onSave={onSave}
+        error={
+          invalid.size > 0
+            ? "Days must be whole numbers, and days present no more than the month's school days."
+            : undefined
+        }
+      />
     </Card>
   );
 }
@@ -345,11 +405,11 @@ export function CoreValuesSheet({
 
   return (
     <Card className="gap-0 py-0">
-      <Table>
+      <Table aria-label={`Core values, quarter ${quarter}`}>
         <TableHeader>
           <TableRow>
             <TableHead className="w-10">No.</TableHead>
-            <TableHead>Learner</TableHead>
+            <TableHead className={cn(rowHeader, "font-medium")}>Learner</TableHead>
             {statements.map((s) => (
               <TableHead key={s.n} className="text-center">
                 <abbr title={s.text} className="no-underline">
@@ -363,14 +423,16 @@ export function CoreValuesSheet({
           {learners.map((l, i) => (
             <TableRow key={l.id}>
               <TableCell className="tabular-nums">{i + 1}</TableCell>
-              <TableCell>{listName(l.student)}</TableCell>
+              <TableHead scope="row" className={rowHeader}>
+                {listName(l.student)}
+              </TableHead>
               {statements.map((s) => {
                 const cell = key(l.id, s.n);
                 return (
                   <TableCell key={s.n} className="text-center">
                     {/* A native select keeps a grid of learners × 7 statements light and keyboard-friendly. */}
                     <select
-                      className="h-8 rounded-md border border-input bg-transparent px-1 text-sm"
+                      className="h-8 rounded-md border border-input bg-card px-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label={`${listName(l.student)}, ${s.value}: ${s.text}`}
                       value={drafts.value(cell)}
                       onChange={(e) => drafts.set(cell, e.target.value)}

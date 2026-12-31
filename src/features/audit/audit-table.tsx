@@ -20,7 +20,7 @@ export function AuditTable({
 }) {
   const columns = showTable ? 4 : 3;
   return (
-    <Table>
+    <Table aria-label="Changes">
       <TableHeader>
         <TableRow>
           <TableHead>When</TableHead>

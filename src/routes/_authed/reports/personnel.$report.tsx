@@ -87,7 +87,7 @@ function PersonnelReportPage() {
         <p className="text-muted-foreground">No active personnel to list.</p>
       ) : (
         <Card className="py-0 print:border-0 print:shadow-none">
-          <Table>
+          <Table aria-label={report.title}>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">No.</TableHead>

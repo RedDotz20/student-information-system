@@ -65,7 +65,7 @@ function MasterListPage() {
         <p className="text-muted-foreground">No learners enrolled yet.</p>
       ) : (
         <Card className="py-0 print:border-0 print:shadow-none">
-          <Table>
+          <Table aria-label="Master list of students">
             <TableHeader>
               <TableRow>
                 {onScreen.map((c) => (

@@ -60,7 +60,7 @@ function IncompleteDocumentsPage() {
         <p className="text-muted-foreground">No learner has a document marked “To submit”.</p>
       ) : (
         <Card className="py-0 print:border-0 print:shadow-none">
-          <Table>
+          <Table aria-label="Incomplete documents">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">No.</TableHead>

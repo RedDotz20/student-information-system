@@ -30,28 +30,32 @@ const staffRoutes = [
 async function audit(page: Page, path: string) {
   await page.goto(path);
   await expect(page.locator("h1").first()).toBeVisible();
-  const { violations } = await new AxeBuilder({ page })
+  const light = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
-  const found = violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`);
-  expect(found).toEqual([]);
+  // The theme changes colours only, so dark needs just the colour rule.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const dark = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+  const list = (theme: string, { violations }: typeof light) =>
+    violations.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`);
+  expect([...list("light", light), ...list("dark", dark)]).toEqual([]);
 }
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test.describe(colorScheme, () => {
-    test.use({ colorScheme });
-    for (const path of staffRoutes) {
-      test(`axe ${path}`, ({ page }) => audit(page, path));
-    }
-    test("axe /no-access", async ({ page }) => {
-      await page.route("**/rpc/is_staff*", (route) => route.fulfill({ json: false }));
-      await audit(page, "/no-access");
-    });
-    test.describe("signed out", () => {
-      test.use({ storageState: { cookies: [], origins: [] } });
-      for (const path of publicRoutes) {
-        test(`axe ${path}`, ({ page }) => audit(page, path));
-      }
-    });
-  });
+test.use({ colorScheme: "light" });
+
+for (const path of staffRoutes) {
+  test(`axe ${path}`, ({ page }) => audit(page, path));
 }
+
+test("axe /no-access", async ({ page }) => {
+  await page.route("**/rpc/is_staff*", (route) => route.fulfill({ json: false }));
+  await audit(page, "/no-access");
+});
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  for (const path of publicRoutes) {
+    test(`axe ${path}`, ({ page }) => audit(page, path));
+  }
+});

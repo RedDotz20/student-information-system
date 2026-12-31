@@ -79,7 +79,7 @@ function OrientationPage() {
                   {section.schedule ?? "—"}
                 </p>
               </CardHeader>
-              <Table>
+              <Table aria-label="Orientation attendance">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10">No.</TableHead>
