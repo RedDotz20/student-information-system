@@ -26,6 +26,7 @@ import {
 } from "@/features/sections/queries";
 import { SectionForm } from "@/features/sections/section-form";
 import { gradeLabel, strands } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/sections/$sectionId")({
   loader: async ({ context, params }) => {
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/_authed/sections/$sectionId")({
     ]);
     if (!section) throw notFound();
   },
+  head: () => pageTitle("Section"),
   component: SectionPage,
 });
 

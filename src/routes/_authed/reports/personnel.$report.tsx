@@ -22,12 +22,17 @@ import {
 } from "@/features/reports/personnel-reports";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import { listName } from "@/features/sections/class-list";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/personnel/$report")({
   loader: async ({ context, params }) => {
     if (!isPersonnelReportId(params.report)) throw notFound();
     await context.queryClient.ensureQueryData(personnelQueryOptions());
   },
+  head: ({ params }) =>
+    pageTitle(
+      isPersonnelReportId(params.report) ? personnelReports[params.report].title : "Report",
+    ),
   component: PersonnelReportPage,
 });
 

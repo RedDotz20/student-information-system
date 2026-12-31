@@ -206,3 +206,8 @@
     outline-offset: 2px;
   }
 }
+
+/* Headings take focus only from scripts, after a page change. */
+h1:focus {
+  outline: none;
+}

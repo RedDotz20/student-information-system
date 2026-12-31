@@ -26,9 +26,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { type Backup, backupTables, type RestoreMode, readBackupFile } from "@/features/backup/api";
+import { useDownloadBackup, useRestoreBackup } from "@/features/backup/queries";
 import { ImportSection } from "@/features/import/import-section";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
-import { useDownloadBackup, useRestoreBackup } from "@/features/backup/queries";
+
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/backup")({
   // UX only: the backup and restore functions check is_admin themselves.
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/_authed/backup")({
     if (!context.isAdmin) throw redirect({ to: "/" });
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(currentSchoolYearQueryOptions()),
+  head: () => pageTitle("Backup, restore & import"),
   component: BackupPage,
 });
 
@@ -130,11 +133,13 @@ function RestoreCard() {
             type="file"
             accept=".json,application/json"
             disabled={reading || restore.isPending}
+            aria-invalid={readError ? true : undefined}
+            aria-describedby={readError ? `${fileId}-error` : undefined}
             onChange={(e) => void onFile(e.target.files?.[0])}
           />
           {reading && <p role="status">Reading file…</p>}
           {readError && (
-            <p role="alert" className="text-destructive text-sm">
+            <p id={`${fileId}-error`} role="alert" className="text-destructive text-sm">
               {readError}
             </p>
           )}

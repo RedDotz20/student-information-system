@@ -31,6 +31,7 @@ import {
 import { studentsPageQueryOptions, useDeleteStudents } from "@/features/students/queries";
 import { ageFrom, sexes } from "@/features/students/schema";
 import { allGrades, gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 const NOT_ENROLLED = "none";
 
@@ -64,6 +65,7 @@ export const Route = createFileRoute("/_authed/students/")({
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(studentsPageQueryOptions(year.id, deps));
   },
+  head: () => pageTitle("Students"),
   component: StudentsPage,
 });
 

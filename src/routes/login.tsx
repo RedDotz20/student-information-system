@@ -1,14 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthCard } from "@/features/auth/auth-card";
+import { PasswordInput } from "@/features/auth/password-input";
 import { type LoginInput, loginSchema, redirectSearchSchema } from "@/features/auth/schema";
 import { getSession } from "@/features/auth/session";
+import { pageTitle } from "@/lib/page-title";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/login")({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/login")({
   beforeLoad: async ({ search }) => {
     if (await getSession()) throw redirect({ href: search.redirect ?? "/" });
   },
+  head: () => pageTitle("Sign in"),
   component: LoginPage,
 });
 
@@ -25,6 +27,7 @@ function LoginPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -34,7 +37,7 @@ function LoginPage() {
   const onSubmit = async (values: LoginInput) => {
     const { error } = await supabase.auth.signInWithPassword(values);
     if (error) {
-      toast.error(error.message);
+      setError("root", { message: error.message });
       return;
     }
     await router.navigate({ href: search.redirect ?? "/" });
@@ -56,13 +59,14 @@ function LoginPage() {
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
-          <FormField id="email" label="Email" error={errors.email}>
+          <FormField required id="email" label="Email" error={errors.email}>
             <Input type="email" autoComplete="email" {...register("email")} />
           </FormField>
-          <FormField id="password" label="Password" error={errors.password}>
-            <Input type="password" autoComplete="current-password" {...register("password")} />
+          <FormField required id="password" label="Password" error={errors.password}>
+            <PasswordInput autoComplete="current-password" {...register("password")} />
           </FormField>
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <FieldError errors={[errors.root]} />
+          <Button type="submit" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </FieldGroup>

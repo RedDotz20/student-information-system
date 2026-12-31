@@ -34,6 +34,9 @@ syncAuthWithRouter(router, queryClient);
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element #root not found");
 
+// HeadContent renders the title from here on; a second <title> would be ignored.
+document.querySelector("title")?.remove();
+
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

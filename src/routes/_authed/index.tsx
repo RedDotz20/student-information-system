@@ -4,7 +4,7 @@ import { Printer } from "lucide-react";
 import { Fragment } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -21,12 +21,14 @@ import { ExportButton } from "@/features/reports/export-button";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { gradeLabel, strands } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/")({
   loader: async ({ context }) => {
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(statsQueryOptions(year.id));
   },
+  head: () => pageTitle("Dashboard"),
   component: Dashboard,
 });
 
@@ -75,16 +77,14 @@ function Dashboard() {
           </div>
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-5 print:hidden">
+      <dl className="mb-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-5 print:hidden">
         {cards.map((c) => (
           <Card key={c.label}>
-            <CardHeader>
-              <CardTitle className="font-normal text-muted-foreground text-sm">{c.label}</CardTitle>
-            </CardHeader>
-            <CardContent className="font-semibold text-3xl tabular-nums">{c.value}</CardContent>
+            <dt className="px-4 text-muted-foreground text-sm">{c.label}</dt>
+            <dd className="px-4 font-semibold text-3xl tabular-nums">{c.value}</dd>
           </Card>
         ))}
-      </div>
+      </dl>
       {summary.missingSex > 0 && (
         <p className="mb-4 text-amber-700 text-sm dark:text-amber-400 print:hidden">
           {summary.missingSex} enrolled learner{summary.missingSex === 1 ? " has" : "s have"} no sex

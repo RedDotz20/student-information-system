@@ -56,6 +56,7 @@ import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { listName } from "@/features/sections/class-list";
 import { sectionsQueryOptions } from "@/features/sections/queries";
 import { allGrades, gradeLabel, strands } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 const NO_SECTION = "none";
 
@@ -95,6 +96,7 @@ export const Route = createFileRoute("/_authed/enrollments/")({
       context.queryClient.ensureQueryData(sectionsQueryOptions(year.id)),
     ]);
   },
+  head: () => pageTitle("Enrollment"),
   component: EnrollmentsPage,
 });
 

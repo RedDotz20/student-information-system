@@ -21,12 +21,14 @@ import {
 } from "@/features/reports/master-list";
 import { ReportFooter, ReportHeader } from "@/features/school-profile/report-header";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/master-list")({
   loader: async ({ context }) => {
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(masterListQueryOptions(year.id));
   },
+  head: () => pageTitle("Master list"),
   component: MasterListPage,
 });
 

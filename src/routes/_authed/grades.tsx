@@ -21,6 +21,7 @@ import { AttendanceSheet, CoreValuesSheet, GradeSheet } from "@/features/grades/
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { sectionsQueryOptions } from "@/features/sections/queries";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 const tabs = { grades: "Grades", attendance: "Attendance", values: "Core values" } as const;
 type Tab = keyof typeof tabs;
@@ -43,6 +44,7 @@ export const Route = createFileRoute("/_authed/grades")({
       deps.section && context.queryClient.ensureQueryData(sectionRecordsQueryOptions(deps.section)),
     ]);
   },
+  head: () => pageTitle("Grades"),
   component: GradesPage,
 });
 

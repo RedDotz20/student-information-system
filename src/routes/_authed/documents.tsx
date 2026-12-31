@@ -19,12 +19,14 @@ import { ReportFooter, ReportHeader } from "@/features/school-profile/report-hea
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { listName } from "@/features/sections/class-list";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/documents")({
   loader: async ({ context }) => {
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(missingDocumentsQueryOptions(year.id));
   },
+  head: () => pageTitle("Incomplete documents"),
   component: IncompleteDocumentsPage,
 });
 

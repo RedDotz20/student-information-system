@@ -25,7 +25,7 @@ export function SchoolYearForm({ defaultValues, submitLabel, onSubmit }: SchoolY
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
-        <FormField id="name" label="School year" error={errors.name}>
+        <FormField required id="name" label="School year" error={errors.name}>
           <Input placeholder="2026-2027" {...register("name")} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -37,7 +37,7 @@ export function SchoolYearForm({ defaultValues, submitLabel, onSubmit }: SchoolY
           </FormField>
         </div>
         <div>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : submitLabel}
           </Button>
         </div>

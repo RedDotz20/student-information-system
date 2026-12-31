@@ -14,6 +14,7 @@ import { orderedLearners } from "@/features/grades/sheets";
 import { schoolProfileQueryOptions } from "@/features/school-profile/queries";
 import { sectionQueryOptions } from "@/features/sections/queries";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 const searchSchema = z.object({ section: z.uuid().catch("") });
 
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/_authed/report-cards")({
       context.queryClient.ensureQueryData(schoolProfileQueryOptions()),
     ]);
   },
+  head: () => pageTitle("Report cards"),
   component: ReportCardsPage,
 });
 

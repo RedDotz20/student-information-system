@@ -31,6 +31,7 @@ import {
 } from "@/features/students/queries";
 import { StudentForm } from "@/features/students/student-form";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/students/$studentId")({
   loader: async ({ context, params }) => {
@@ -45,6 +46,7 @@ export const Route = createFileRoute("/_authed/students/$studentId")({
       context.queryClient.ensureQueryData(studentDocumentsQueryOptions(params.studentId)),
     ]);
   },
+  head: () => pageTitle("Student record"),
   component: StudentDetailPage,
 });
 

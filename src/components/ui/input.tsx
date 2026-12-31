@@ -1,9 +1,12 @@
 import { cn } from "cn";
 import * as React from "react";
+import { useFieldControl } from "@/components/field-context";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const field = useFieldControl();
   return (
     <input
+      {...field}
       type={type}
       data-slot="input"
       className={cn(

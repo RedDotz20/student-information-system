@@ -31,9 +31,11 @@ import {
 } from "@/features/school-years/queries";
 import { nextSchoolYearName } from "@/features/school-years/schema";
 import { SchoolYearForm } from "@/features/school-years/school-year-form";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/school-years")({
   loader: ({ context }) => context.queryClient.ensureQueryData(schoolYearsQueryOptions()),
+  head: () => pageTitle("School years"),
   component: SchoolYearsPage,
 });
 

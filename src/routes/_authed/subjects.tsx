@@ -41,6 +41,7 @@ import {
 import { emptySubject, SubjectForm } from "@/features/grades/subject-form";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { gradeLabel, strands } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 const gradedGrades = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/_authed/subjects")({
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(subjectsQueryOptions(year.id));
   },
+  head: () => pageTitle("Subjects"),
   component: SubjectsPage,
 });
 

@@ -4,7 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function DefaultPending() {
   return (
-    <div className="space-y-3">
+    <div role="status" className="space-y-3">
+      <span className="sr-only">Loading…</span>
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-4 w-72" />
       <Skeleton className="h-64 w-full" />
@@ -15,10 +16,13 @@ export function DefaultPending() {
 export function DefaultError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   return (
-    <div className="mx-auto max-w-lg space-y-4 py-16 text-center">
+    <div role="alert" className="mx-auto max-w-lg space-y-4 py-16 text-center">
       <h1 className="font-semibold text-xl">Something went wrong</h1>
-      <p className="text-muted-foreground text-sm">
-        {error instanceof Error ? error.message : String(error)}
+      <p className="text-sm">
+        This page could not be loaded. Check your internet connection, then try again.
+      </p>
+      <p className="break-words text-muted-foreground text-sm">
+        Details: {error instanceof Error ? error.message : String(error)}
       </p>
       <Button
         onClick={() => {

@@ -16,6 +16,7 @@ import {
 } from "@/features/personnel/queries";
 import { staffCategories } from "@/features/personnel/schema";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/personnel/$staffId")({
   loader: async ({ context, params }) => {
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/_authed/personnel/$staffId")({
     ]);
     if (!member) throw notFound();
   },
+  head: () => pageTitle("Personnel record"),
   component: StaffMemberPage,
 });
 

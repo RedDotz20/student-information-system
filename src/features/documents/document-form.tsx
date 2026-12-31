@@ -59,13 +59,13 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
       noValidate
     >
       <FieldGroup>
-        <FormField id="document-type" label="Document" error={errors.type}>
+        <FormField required id="document-type" label="Document" error={errors.type}>
           <Controller
             control={control}
             name="type"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="document-type" className="w-full">
+                <SelectTrigger ref={field.ref} id="document-type" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -80,7 +80,7 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
           />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="document-status" label="Status" error={errors.status}>
+          <FormField required id="document-status" label="Status" error={errors.status}>
             <Controller
               control={control}
               name="status"
@@ -92,7 +92,7 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
                     if (v === "missing") setValue("received_on", "");
                   }}
                 >
-                  <SelectTrigger id="document-status" className="w-full">
+                  <SelectTrigger ref={field.ref} id="document-status" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -119,7 +119,7 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
                   value={field.value ?? NONE}
                   onValueChange={(v) => field.onChange(v === NONE ? null : v)}
                 >
-                  <SelectTrigger id="document-copy" className="w-full">
+                  <SelectTrigger ref={field.ref} id="document-copy" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -145,6 +145,7 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
               name="for_grade"
               render={({ field }) => (
                 <GradeSelect
+                  ref={field.ref}
                   id="document-for-grade"
                   value={field.value}
                   onChange={field.onChange}
@@ -154,12 +155,16 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
             />
           </FormField>
           {!missing && (
-            <FormField id="document-received-on" label="Received on" error={errors.received_on}>
+            <FormField
+              id="document-received-on"
+              label="Received on (optional)"
+              error={errors.received_on}
+            >
               <Input type="date" {...register("received_on")} />
             </FormField>
           )}
         </div>
-        <FormField id="document-notes" label="Notes" error={errors.notes}>
+        <FormField id="document-notes" label="Notes (optional)" error={errors.notes}>
           <Input placeholder="3rd quarter only, needs a clear copy…" {...register("notes")} />
         </FormField>
         {!missing && (
@@ -171,6 +176,9 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
               id="document-file"
               type="file"
               accept=".pdf,.jpg,.jpeg,.png,.webp"
+              aria-describedby={
+                fileError ? "document-file-help document-file-error" : "document-file-help"
+              }
               aria-invalid={fileError ? true : undefined}
               onChange={(e) => {
                 const next = e.target.files?.[0];
@@ -178,11 +186,13 @@ export function DocumentForm({ defaultValues, hasFile, submitLabel, onSubmit }: 
                 setFileError(next ? fileProblem(next) : null);
               }}
             />
-            <FieldDescription>Optional. PDF or image, up to 10 MB.</FieldDescription>
-            {fileError && <FieldError>{fileError}</FieldError>}
+            <FieldDescription id="document-file-help">
+              Optional. PDF or image, up to 10 MB.
+            </FieldDescription>
+            {fileError && <FieldError id="document-file-error">{fileError}</FieldError>}
           </Field>
         )}
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
           {isSubmitting ? "Saving…" : submitLabel}
         </Button>
       </FieldGroup>

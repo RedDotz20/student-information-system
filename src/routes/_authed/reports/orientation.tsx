@@ -18,6 +18,7 @@ import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { activeStatuses, listName, splitBySex } from "@/features/sections/class-list";
 import { sectionsQueryOptions } from "@/features/sections/queries";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/orientation")({
   loader: async ({ context }) => {
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_authed/reports/orientation")({
       context.queryClient.ensureQueryData(enrollmentsQueryOptions(year.id)),
     ]);
   },
+  head: () => pageTitle("Orientation attendance"),
   component: OrientationPage,
 });
 

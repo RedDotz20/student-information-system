@@ -59,16 +59,17 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
         <FieldSet>
           <FieldLegend>Personal information</FieldLegend>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="last_name" label="Surname" error={errors.last_name}>
-              <Input autoComplete="family-name" {...register("last_name")} />
+            <FormField required id="last_name" label="Surname" error={errors.last_name}>
+              <Input autoComplete="off" {...register("last_name")} />
             </FormField>
-            <FormField id="first_name" label="First name" error={errors.first_name}>
-              <Input autoComplete="given-name" {...register("first_name")} />
+            <FormField required id="first_name" label="First name" error={errors.first_name}>
+              <Input autoComplete="off" {...register("first_name")} />
             </FormField>
             <FormField id="middle_name" label="Middle name (optional)" error={errors.middle_name}>
-              <Input autoComplete="additional-name" {...register("middle_name")} />
+              <Input autoComplete="off" {...register("middle_name")} />
             </FormField>
             <FormField
+              required
               id="date_of_birth"
               label="Date of birth"
               description={age === undefined ? undefined : `Age: ${age}`}
@@ -76,13 +77,13 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
             >
               <Input type="date" {...register("date_of_birth")} />
             </FormField>
-            <FormField id="sex" label="Sex" error={errors.sex}>
+            <FormField required id="sex" label="Sex" error={errors.sex}>
               <Controller
                 control={control}
                 name="sex"
                 render={({ field }) => (
                   <Select value={field.value ?? ""} onValueChange={field.onChange}>
-                    <SelectTrigger id="sex" aria-invalid={!!errors.sex} className="w-full">
+                    <SelectTrigger ref={field.ref} id="sex" className="w-full">
                       <SelectValue placeholder="Select" />
                     </SelectTrigger>
                     <SelectContent>
@@ -104,11 +105,11 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
               label="Contact number (optional)"
               error={errors.contact_number}
             >
-              <Input type="tel" autoComplete="tel" {...register("contact_number")} />
+              <Input type="tel" autoComplete="off" {...register("contact_number")} />
             </FormField>
           </div>
           <FormField id="address" label="Address (optional)" error={errors.address}>
-            <Input autoComplete="street-address" {...register("address")} />
+            <Input autoComplete="off" {...register("address")} />
           </FormField>
           <FormField
             id="previous_school"
@@ -122,22 +123,22 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
         <FieldSet>
           <FieldLegend>Parents (optional)</FieldLegend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="father_name" label="Father's name" error={errors.father_name}>
+            <FormField id="father_name" label="Father's name (optional)" error={errors.father_name}>
               <Input {...register("father_name")} />
             </FormField>
             <FormField
               id="father_occupation"
-              label="Father's occupation"
+              label="Father's occupation (optional)"
               error={errors.father_occupation}
             >
               <Input {...register("father_occupation")} />
             </FormField>
-            <FormField id="mother_name" label="Mother's name" error={errors.mother_name}>
+            <FormField id="mother_name" label="Mother's name (optional)" error={errors.mother_name}>
               <Input {...register("mother_name")} />
             </FormField>
             <FormField
               id="mother_occupation"
-              label="Mother's occupation"
+              label="Mother's occupation (optional)"
               error={errors.mother_occupation}
             >
               <Input {...register("mother_occupation")} />
@@ -150,7 +151,7 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
         </FormField>
 
         <div>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : submitLabel}
           </Button>
         </div>

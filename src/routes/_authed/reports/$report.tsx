@@ -20,6 +20,7 @@ import { ReportFooter, ReportHeader } from "@/features/school-profile/report-hea
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
 import { listName } from "@/features/sections/class-list";
 import { gradeLabel } from "@/lib/grade-levels";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/reports/$report")({
   loader: async ({ context, params }) => {
@@ -27,6 +28,8 @@ export const Route = createFileRoute("/_authed/reports/$report")({
     const year = await context.queryClient.ensureQueryData(currentSchoolYearQueryOptions());
     await context.queryClient.ensureQueryData(enrollmentsQueryOptions(year.id));
   },
+  head: ({ params }) =>
+    pageTitle(isRosterReportId(params.report) ? rosterReports[params.report].title : "Report"),
   component: RosterReportPage,
 });
 

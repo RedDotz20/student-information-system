@@ -3,8 +3,10 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCreateStudent } from "@/features/students/queries";
 import { StudentForm } from "@/features/students/student-form";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_authed/students/new")({
+  head: () => pageTitle("New student"),
   component: NewStudentPage,
 });
 

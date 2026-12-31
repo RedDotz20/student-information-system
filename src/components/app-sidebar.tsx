@@ -19,7 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { schoolProfileQueryOptions } from "@/features/school-profile/queries";
 import { currentSchoolYearQueryOptions } from "@/features/school-years/queries";
@@ -81,7 +81,7 @@ function SidebarContent({
   const { data: year } = useQuery({ ...currentSchoolYearQueryOptions(), retry: false });
 
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)]">
       <div className="flex items-start gap-3 px-4 pt-5 pb-4">
         <span className="grid size-9 shrink-0 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
           <GraduationCap className="size-5" />
@@ -153,6 +153,7 @@ function SidebarContent({
 /** Fixed sidebar from `lg` up; a top bar with a slide-in drawer below that. Hidden in print. */
 export function AppSidebar({ email, isAdmin }: SidebarProps) {
   const [open, setOpen] = useState(false);
+  const navigated = useRef(false);
 
   return (
     <>
@@ -160,7 +161,7 @@ export function AppSidebar({ email, isAdmin }: SidebarProps) {
         <SidebarContent email={email} isAdmin={isAdmin} />
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b bg-sidebar px-2 text-sidebar-foreground lg:hidden print:hidden">
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b bg-sidebar px-2 text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:hidden print:hidden">
         <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
           <DialogPrimitive.Trigger asChild>
             <Button
@@ -174,12 +175,26 @@ export function AppSidebar({ email, isAdmin }: SidebarProps) {
           </DialogPrimitive.Trigger>
           <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0" />
-            <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shadow-xl outline-none duration-200 data-closed:animate-out data-closed:slide-out-to-left data-open:animate-in data-open:slide-in-from-left motion-reduce:animate-none">
+            <DialogPrimitive.Content
+              className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shadow-xl outline-none duration-200 data-closed:animate-out data-closed:slide-out-to-left data-open:animate-in data-open:slide-in-from-left motion-reduce:animate-none"
+              onCloseAutoFocus={(e) => {
+                // After a link, focus belongs to the new page's heading, not the menu button.
+                if (navigated.current) e.preventDefault();
+                navigated.current = false;
+              }}
+            >
               <DialogPrimitive.Title className="sr-only">Main menu</DialogPrimitive.Title>
               <DialogPrimitive.Description className="sr-only">
                 Go to a section of the system.
               </DialogPrimitive.Description>
-              <SidebarContent email={email} isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
+              <SidebarContent
+                email={email}
+                isAdmin={isAdmin}
+                onNavigate={() => {
+                  navigated.current = true;
+                  setOpen(false);
+                }}
+              />
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
         </DialogPrimitive.Root>

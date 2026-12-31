@@ -60,10 +60,10 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-3">
-          <FormField id="staff-last_name" label="Surname" error={errors.last_name}>
+          <FormField required id="staff-last_name" label="Surname" error={errors.last_name}>
             <Input autoComplete="off" {...register("last_name")} />
           </FormField>
-          <FormField id="staff-first_name" label="First name" error={errors.first_name}>
+          <FormField required id="staff-first_name" label="First name" error={errors.first_name}>
             <Input autoComplete="off" {...register("first_name")} />
           </FormField>
           <FormField
@@ -75,13 +75,13 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
           </FormField>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="staff-category" label="Group" error={errors.category}>
+          <FormField required id="staff-category" label="Group" error={errors.category}>
             <Controller
               control={control}
               name="category"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="staff-category" className="w-full">
+                  <SelectTrigger ref={field.ref} id="staff-category" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -95,13 +95,18 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
               )}
             />
           </FormField>
-          <FormField id="staff-employment_status" label="Status" error={errors.employment_status}>
+          <FormField
+            required
+            id="staff-employment_status"
+            label="Status"
+            error={errors.employment_status}
+          >
             <Controller
               control={control}
               name="employment_status"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="staff-employment_status" className="w-full">
+                  <SelectTrigger ref={field.ref} id="staff-employment_status" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -117,12 +122,16 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
           </FormField>
           <FormField
             id="staff-designation"
-            label="Designation / subjects taught"
+            label="Designation / subjects taught (optional)"
             error={errors.designation}
           >
             <Input placeholder="Grade 3 Adviser, Math" {...register("designation")} />
           </FormField>
-          <FormField id="staff-teaching_load" label="Teaching load" error={errors.teaching_load}>
+          <FormField
+            id="staff-teaching_load"
+            label="Teaching load (optional)"
+            error={errors.teaching_load}
+          >
             <Input {...register("teaching_load")} />
           </FormField>
         </div>
@@ -130,12 +139,12 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
         <FieldSet>
           <FieldLegend variant="label">Credentials</FieldLegend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="staff-degree" label="Degree / major" error={errors.degree}>
+            <FormField id="staff-degree" label="Degree / major (optional)" error={errors.degree}>
               <Input placeholder="BSEd - English" {...register("degree")} />
             </FormField>
             <FormField
               id="staff-prc_license_no"
-              label="PRC license no."
+              label="PRC license no. (optional)"
               error={errors.prc_license_no}
             >
               <Input {...register("prc_license_no")} />
@@ -153,7 +162,7 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
             </Field>
             <FormField
               id="staff-average_working_days"
-              label="Average working days"
+              label="Average working days (optional)"
               error={errors.average_working_days}
             >
               <Input {...register("average_working_days")} />
@@ -164,20 +173,28 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
         <FieldSet>
           <FieldLegend variant="label">Contact and dates</FieldLegend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="staff-email" label="Email" error={errors.email}>
+            <FormField id="staff-email" label="Email (optional)" error={errors.email}>
               <Input type="email" autoComplete="off" {...register("email")} />
             </FormField>
-            <FormField id="staff-mobile" label="Mobile no." error={errors.mobile}>
+            <FormField id="staff-mobile" label="Mobile no. (optional)" error={errors.mobile}>
               <Input type="tel" autoComplete="off" {...register("mobile")} />
             </FormField>
-            <FormField id="staff-date_of_birth" label="Date of birth" error={errors.date_of_birth}>
+            <FormField
+              id="staff-date_of_birth"
+              label="Date of birth (optional)"
+              error={errors.date_of_birth}
+            >
               <Input type="date" {...register("date_of_birth")} />
             </FormField>
-            <FormField id="staff-date_hired" label="Date hired" error={errors.date_hired}>
+            <FormField
+              id="staff-date_hired"
+              label="Date hired (optional)"
+              error={errors.date_hired}
+            >
               <Input type="date" {...register("date_hired")} />
             </FormField>
           </div>
-          <FormField id="staff-address" label="Address" error={errors.address}>
+          <FormField id="staff-address" label="Address (optional)" error={errors.address}>
             <Input autoComplete="off" {...register("address")} />
           </FormField>
         </FieldSet>
@@ -186,7 +203,7 @@ export function PersonnelForm({ defaultValues, submitLabel, onSubmit }: Personne
           <Textarea rows={2} {...register("remarks")} />
         </FormField>
         <div>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : submitLabel}
           </Button>
         </div>

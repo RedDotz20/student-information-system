@@ -3,6 +3,7 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { AuthCard } from "@/features/auth/auth-card";
 import { getSession } from "@/features/auth/session";
+import { pageTitle } from "@/lib/page-title";
 import { supabase } from "@/lib/supabase";
 
 /** Signed in, but not on the staff list (public.staff). */
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/no-access")({
     if (!session) throw redirect({ to: "/login" });
     return { session };
   },
+  head: () => pageTitle("No access yet"),
   component: NoAccessPage,
 });
 

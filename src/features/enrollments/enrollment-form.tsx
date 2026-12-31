@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { Ref } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { FormField } from "@/components/form-field";
 import { GradeSelect } from "@/components/grade-select";
@@ -53,6 +54,7 @@ export const emptyEnrollment = (): EnrollmentFormValues => ({
 });
 
 type OptionalSelectProps = {
+  ref?: Ref<HTMLButtonElement>;
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -60,10 +62,10 @@ type OptionalSelectProps = {
   noneLabel: string;
 };
 
-function OptionalSelect({ id, value, onChange, options, noneLabel }: OptionalSelectProps) {
+function OptionalSelect({ ref, id, value, onChange, options, noneLabel }: OptionalSelectProps) {
   return (
     <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
-      <SelectTrigger id={id} className="w-full">
+      <SelectTrigger ref={ref} id={id} className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -119,15 +121,15 @@ export function EnrollmentForm({
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="enrollment-grade" label="Grade" error={errors.grade}>
+          <FormField required id="enrollment-grade" label="Grade" error={errors.grade}>
             <Controller
               control={control}
               name="grade"
               render={({ field }) => (
                 <GradeSelect
+                  ref={field.ref}
                   id="enrollment-grade"
                   value={Number.isNaN(field.value) ? null : field.value}
-                  invalid={!!errors.grade}
                   onChange={(g) => {
                     field.onChange(g);
                     // The homeroom and strand depend on the grade.
@@ -156,7 +158,7 @@ export function EnrollmentForm({
                   value={field.value || NONE}
                   onValueChange={(v) => field.onChange(v === NONE ? "" : v)}
                 >
-                  <SelectTrigger id="enrollment-section_id" className="w-full">
+                  <SelectTrigger ref={field.ref} id="enrollment-section_id" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -181,7 +183,7 @@ export function EnrollmentForm({
                     value={field.value || NONE}
                     onValueChange={(v) => field.onChange(v === NONE ? "" : v)}
                   >
-                    <SelectTrigger id="enrollment-strand" className="w-full">
+                    <SelectTrigger ref={field.ref} id="enrollment-strand" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -211,7 +213,7 @@ export function EnrollmentForm({
                   value={field.value || NONE}
                   onValueChange={(v) => field.onChange(v === NONE ? "" : v)}
                 >
-                  <SelectTrigger id="enrollment-sned_section_id" className="w-full">
+                  <SelectTrigger ref={field.ref} id="enrollment-sned_section_id" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -233,13 +235,18 @@ export function EnrollmentForm({
           >
             <Input placeholder="036-2026" {...register("registration_number")} />
           </FormField>
-          <FormField id="enrollment-student_type" label="New / old" error={errors.student_type}>
+          <FormField
+            required
+            id="enrollment-student_type"
+            label="New / old"
+            error={errors.student_type}
+          >
             <Controller
               control={control}
               name="student_type"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="enrollment-student_type" className="w-full">
+                  <SelectTrigger ref={field.ref} id="enrollment-student_type" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -253,13 +260,13 @@ export function EnrollmentForm({
               )}
             />
           </FormField>
-          <FormField id="enrollment-status" label="Status" error={errors.status}>
+          <FormField required id="enrollment-status" label="Status" error={errors.status}>
             <Controller
               control={control}
               name="status"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="enrollment-status" className="w-full">
+                  <SelectTrigger ref={field.ref} id="enrollment-status" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -273,11 +280,17 @@ export function EnrollmentForm({
               )}
             />
           </FormField>
-          <FormField id="enrollment-enrolled_on" label="Enrollment date" error={errors.enrolled_on}>
+          <FormField
+            required
+            id="enrollment-enrolled_on"
+            label="Enrollment date"
+            error={errors.enrolled_on}
+          >
             <Input type="date" {...register("enrolled_on")} />
           </FormField>
           {status === "cancelled" && (
             <FormField
+              required
               id="enrollment-cancelled_on"
               label="Cancelled on"
               error={errors.cancelled_on}
@@ -296,6 +309,7 @@ export function EnrollmentForm({
                   name="subsidy"
                   render={({ field }) => (
                     <OptionalSelect
+                      ref={field.ref}
                       id="enrollment-subsidy"
                       value={field.value}
                       onChange={(v) => {
@@ -321,6 +335,7 @@ export function EnrollmentForm({
                       name="subsidy_status"
                       render={({ field }) => (
                         <OptionalSelect
+                          ref={field.ref}
                           id="enrollment-subsidy_status"
                           value={field.value}
                           onChange={field.onChange}
@@ -340,6 +355,7 @@ export function EnrollmentForm({
                       name="subsidy_origin"
                       render={({ field }) => (
                         <OptionalSelect
+                          ref={field.ref}
                           id="enrollment-subsidy_origin"
                           value={field.value}
                           onChange={field.onChange}
@@ -387,6 +403,7 @@ export function EnrollmentForm({
                 name="lis_status"
                 render={({ field }) => (
                   <OptionalSelect
+                    ref={field.ref}
                     id="enrollment-lis_status"
                     value={field.value}
                     onChange={field.onChange}
@@ -396,7 +413,11 @@ export function EnrollmentForm({
                 )}
               />
             </FormField>
-            <FormField id="enrollment-lis_remarks" label="LIS remarks" error={errors.lis_remarks}>
+            <FormField
+              id="enrollment-lis_remarks"
+              label="LIS remarks (optional)"
+              error={errors.lis_remarks}
+            >
               <Input placeholder="No SF10 submitted" {...register("lis_remarks")} />
             </FormField>
           </div>
@@ -405,7 +426,7 @@ export function EnrollmentForm({
           <Textarea rows={2} {...register("remarks")} />
         </FormField>
         <div>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? "Saving…" : submitLabel}
           </Button>
         </div>

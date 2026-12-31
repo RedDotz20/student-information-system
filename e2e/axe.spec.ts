@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, seed, test } from "./fixtures.ts";
 
-const publicRoutes = ["/login", "/forgot-password", "/reset-password", "/no-access"];
+const publicRoutes = ["/login", "/forgot-password"];
 const staffRoutes = [
   "/",
   "/students",
@@ -24,6 +24,7 @@ const staffRoutes = [
   "/reports/orientation",
   "/settings",
   "/backup",
+  "/reset-password",
 ];
 
 async function audit(page: Page, path: string) {
@@ -42,6 +43,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const path of staffRoutes) {
       test(`axe ${path}`, ({ page }) => audit(page, path));
     }
+    test("axe /no-access", async ({ page }) => {
+      await page.route("**/rpc/is_staff*", (route) => route.fulfill({ json: false }));
+      await audit(page, "/no-access");
+    });
     test.describe("signed out", () => {
       test.use({ storageState: { cookies: [], origins: [] } });
       for (const path of publicRoutes) {

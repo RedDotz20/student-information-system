@@ -51,6 +51,7 @@ import {
 } from "@/features/personnel/schema";
 import { excelDate } from "@/features/reports/export";
 import { ExportButton } from "@/features/reports/export-button";
+import { pageTitle } from "@/lib/page-title";
 
 const searchSchema = listSearchSchema.extend({
   category: z
@@ -76,6 +77,7 @@ export const Route = createFileRoute("/_authed/personnel/")({
   loaderDeps: ({ search }) => toParams(search),
   loader: ({ context, deps }) =>
     context.queryClient.ensureQueryData(personnelPageQueryOptions(deps)),
+  head: () => pageTitle("Personnel"),
   component: PersonnelPage,
 });
 
