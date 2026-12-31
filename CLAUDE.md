@@ -31,7 +31,7 @@ pnpm db:types                             # regenerate database.types.ts after s
 
 - Grades: `-1` Nursery, `0` Kinder, `1`–`12`. Grade, section and status belong to `enrollments`, not `students`. Final grades and averages are computed, never stored.
 - Enums are `text` + check constraints: change the TypeScript list and the constraint together. Save blank optional fields as `null`.
-- Functions are redefined across migrations; start from the latest definition (`import_school_year` has five).
-- New tables need `is_staff()` RLS, no `anon` grants, and `set_updated_at()` + `audit_row_change()` triggers. Record tables must also be added to `export_backup()`, `restore_backup()` and `backupTables` (`src/features/backup/api.ts`), or backups omit them.
+- Functions are redefined across migrations; start from the latest definition (`import_school_year` has five). The backup table list is in `export_backup_data()`; `export_backup()` only checks, logs and calls it.
+- New tables need `is_staff()` RLS, no `anon` grants, and `set_updated_at()` + `audit_row_change()` triggers. Record tables must also be added to `export_backup_data()`, `restore_backup()` and `backupTables` (`src/features/backup/api.ts`), or backups omit them.
 - New tables and RPCs need a pgTAP test that anon and non-staff are refused. Bug fixes start with a failing test. Synthetic data only, never real learner data.
 - Never run `supabase/seed.sql` on a hosted project (public password). Don't hand-edit `src/routeTree.gen.ts` or `src/types/database.types.ts`.

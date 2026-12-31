@@ -12,7 +12,7 @@ For the diagram, see the [ERD](./04-erd.md).
 |---|---|
 | Primary key | `id uuid default gen_random_uuid()`. Exceptions: `audit_log` (bigint identity), `school_profile` (boolean `true`), `staff` (`user_id`). |
 | Timestamps | `created_at` and `updated_at`. The `set_updated_at()` trigger keeps `updated_at` current. |
-| Audit | `audit_row_change()` trigger on every table below except `staff` and `audit_log` |
+| Audit | `audit_row_change()` trigger on every table below except `audit_log` |
 | Access | RLS: staff only, through `is_staff()`. `anon` has no grants. See [Security](./09-security-strategy.md). |
 | Grade encoding | `-1` = Nursery, `0` = Kinder, `1`–`12` = Grade 1–12 |
 | Enumerations | `text` with a `check (… in (…))` constraint, not Postgres enums, so values can be added in a migration |
@@ -134,9 +134,9 @@ Computed values (final grade, general average, passed or failed) are **never sto
 ## Audit
 
 ### `audit_log`
-- One row per insert, update or delete on an audited table.
-- Columns: `at`, `actor` (the `auth.uid()` that made the change), `table_name`, `row_id`, `action` (lowercase `insert`, `update` or `delete`), `old_data` and `new_data` (JSON).
-- Staff can only read it; the security-definer trigger is the only writer.
+- One row per insert, update or delete on an audited table, and one per backup download (`table_name` `backup`, action `export`).
+- Columns: `at`, `actor` (the `auth.uid()` that made the change), `table_name`, `row_id`, `action` (lowercase `insert`, `update`, `delete` or `export`), `old_data` and `new_data` (JSON).
+- Staff can only read it; the security-definer trigger and `export_backup()` are the only writers.
 
 ## Removed in phase 8
 

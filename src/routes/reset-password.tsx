@@ -1,11 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { AuthCard } from "@/features/auth/auth-card";
+import { recordActivity } from "@/features/auth/idle";
 import { PasswordInput } from "@/features/auth/password-input";
 import {
   emailLinkSearchSchema,
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/reset-password")({
   validateSearch: emailLinkSearchSchema,
   beforeLoad: async ({ search }) => {
     if (search.token_hash && search.type) {
+      // Before signing in: an old time would end the new session at once.
+      recordActivity();
       const { error } = await supabase.auth.verifyOtp({
         token_hash: search.token_hash,
         type: search.type,
@@ -53,7 +56,11 @@ function ResetPasswordPage() {
   const onSubmit = async ({ password }: NewPasswordInput) => {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      setError("root", { message: error.message });
+      const message =
+        error.code === "reauthentication_needed"
+          ? "You signed in too long ago to change your password here. Get a reset link by email instead."
+          : error.message;
+      setError("root", { message });
       return;
     }
     toast.success("Password saved");
@@ -64,11 +71,25 @@ function ResetPasswordPage() {
     <AuthCard
       title="Choose a password"
       description="Student Information System"
-      footer={<>Signed in as {session.user.email}</>}
+      footer={
+        <>
+          Signed in as {session.user.email}
+          <br />
+          <Link to="/forgot-password" className="underline underline-offset-4">
+            Get a reset link by email
+          </Link>
+        </>
+      }
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
-          <FormField required id="password" label="New password" error={errors.password}>
+          <FormField
+            required
+            id="password"
+            label="New password"
+            description="At least 12 characters. A few unrelated words work well."
+            error={errors.password}
+          >
             <PasswordInput autoComplete="new-password" {...register("password")} />
           </FormField>
           <FormField

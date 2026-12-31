@@ -315,6 +315,9 @@ isOneToOne: false
 "export_backup":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"export_backup_data":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "import_school_year":
 { Args: { "p_payload": Json,"p_school_year_id": string }; Returns: Json
                            },

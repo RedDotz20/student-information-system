@@ -1,0 +1,3 @@
+# Security fixes for packages we only get through others. Remove an entry once its parent has updated.
+overrides:
+  cross-spawn@7: ^7.1.2

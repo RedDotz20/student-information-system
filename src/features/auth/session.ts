@@ -1,9 +1,16 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
 import { supabase, unwrap } from "@/lib/supabase";
+import { clearActivity, currentIdleState } from "./idle";
 
+/** The current session. One left idle too long is signed out here, before any page loads data. */
 export async function getSession() {
   const { data } = await supabase.auth.getSession();
+  if (data.session && currentIdleState() === "idle") {
+    // local: the user's other devices stay signed in.
+    await supabase.auth.signOut({ scope: "local" });
+    return null;
+  }
   return data.session;
 }
 
@@ -32,7 +39,11 @@ export function syncAuthWithRouter(router: AnyRouter, queryClient: QueryClient) 
   const { data } = supabase.auth.onAuthStateChange((event) => {
     if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
     setTimeout(() => {
-      if (event === "SIGNED_OUT") queryClient.clear();
+      if (event === "SIGNED_OUT") {
+        queryClient.clear();
+        // After a normal sign-out, the login page must not blame inactivity.
+        if (currentIdleState() !== "idle") clearActivity();
+      }
       void router.invalidate();
     }, 0);
   });
